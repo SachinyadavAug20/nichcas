@@ -26,10 +26,16 @@ const INITIAL_POSITIONS: Record<WindowId, WindowState> = {
 };
 
 const DESK_ICONS: Array<{ id: string; label: string; icon: PixelIconKind; to?: string; window?: WindowId }> = [
-  { id: 'studio', label: 'Studio', icon: 'monitor', to: '/studio' },
+  { id: 'studio', label: 'SVG → 3D', icon: 'monitor', to: '/tools/svg-to-3d' },
+  { id: 'shader', label: 'Shader Lab', icon: 'sparkle', to: '/tools/shader-lab' },
+  { id: 'dither', label: 'Dither Lab', icon: 'file', to: '/tools/dither-lab' },
+  { id: 'mockup', label: 'Mockup Stage', icon: 'monitor', to: '/tools/mockup-stage' },
+  { id: 'kinetic', label: 'Kinetic Type', icon: 'sparkle', to: '/tools/kinetic-type' },
+  { id: 'pixel', label: 'Pixel Forge', icon: 'monitor', to: '/tools/pixel-forge' },
+  { id: 'texture', label: 'Texture Lab', icon: 'file', to: '/tools/texture-lab' },
+  { id: 'palette', label: 'Palette Lab', icon: 'sparkle', to: '/tools/palette-lab' },
   { id: 'projects', label: 'Projects', icon: 'folder', window: 'projects' },
   { id: 'showcase', label: 'Showcase', icon: 'sparkle', to: '/showcase' },
-  { id: 'docs', label: 'Docs', icon: 'file', to: '/docs' },
 ];
 
 export default function DesktopPage() {
@@ -279,6 +285,27 @@ export default function DesktopPage() {
                   <ul className="desk-welcome__list">
                     <li>
                       <strong>Studio</strong> turns SVG artwork into 3D objects.
+                    </li>
+                    <li>
+                      <strong>Shader Lab</strong> mixes live WebGL2 gradients.
+                    </li>
+                    <li>
+                      <strong>Dither Lab</strong> halftones any image.
+                    </li>
+                    <li>
+                      <strong>Mockup Stage</strong> frames screenshots in chrome.
+                    </li>
+                    <li>
+                      <strong>Kinetic Type</strong> animates words into loops.
+                    </li>
+                    <li>
+                      <strong>Pixel Forge</strong> draws 16×16 stickers.
+                    </li>
+                    <li>
+                      <strong>Texture Lab</strong> generates seamless grain.
+                    </li>
+                    <li>
+                      <strong>Palette Lab</strong> mixes WCAG-safe tokens.
                     </li>
                     <li>
                       <strong>Projects</strong> opens drafts saved on this device.

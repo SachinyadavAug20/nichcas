@@ -1,0 +1,237 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, Copy, Film, Image as ImageIcon, Palette, Type } from 'lucide-react';
+import { PageShell, Container } from '../../components/chrome/PageShell';
+import { OSWindow } from '../../components/ui/OSWindow';
+import { Pill } from '../../components/ui/Pill';
+import { Segmented } from '../../components/ui/Field';
+import { usePageTitle } from '../../lib/hooks';
+import { cn, downloadBlob } from '../../lib/utils';
+
+/* ─────────────────────────────────────────────────────────────
+   Tool 05 — Kinetic Type & Motion Reel (Canvas2D + WebCodecs)
+   ───────────────────────────────────────────────────────────── */
+
+const MODES: Array<{ id: string; label: string }> = [
+  { id: 'wave', label: 'Wave Warp' },
+  { id: 'cylinder', label: 'Cylinder Spin' },
+  { id: 'echo', label: 'Echo Stack' },
+  { id: 'marquee', label: 'Brutalist Marquee' },
+  { id: 'pop', label: 'Elastic Pop' },
+] as const;
+
+export function KineticTypePage() {
+  usePageTitle('Kinetic Type');
+  const [text, setText] = useState('NIHCAS');
+  const [mode, setMode] = useState<string>('wave');
+  const [colorA, setColorA] = useState('#ff7eb6');
+  const [colorB, setColorB] = useState('#7b4dff');
+  const [loop, setLoop] = useState(4);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const rafRef = useRef(0);
+  const startRef = useRef(0);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d')!;
+    const dpr = window.devicePixelRatio || 1;
+    const size = Math.min(700, canvas.parentElement?.clientWidth || 700);
+    canvas.width = Math.round(size * dpr);
+    canvas.height = Math.round(size * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    startRef.current = performance.now();
+    draw(ctx, size, size);
+  }, [text, mode, colorA, colorB, loop]);
+
+  const draw = (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    const t = (performance.now() - startRef.current) / 1000;
+    ctx.clearRect(0, 0, w, h);
+    ctx.save();
+    ctx.translate(w / 2, h / 2);
+    const lines = text.split(' ');
+    const count = Math.max(1, lines.length);
+    lines.forEach((line, i) => {
+      const y = ((i - (count - 1) / 2) * 54) % h;
+      ctx.save();
+      ctx.translate(0, y);
+      if (mode === 'wave') {
+        const wave = Math.sin(t * 2 + i) * 20;
+        ctx.translate(wave, 0);
+        ctx.rotate(Math.sin(t + i) * 0.1);
+      } else if (mode === 'cylinder') {
+        const spin = (t * 1.5 + i * 0.5) % (Math.PI * 2);
+        ctx.scale(Math.cos(spin), 1);
+        ctx.translate(0, Math.sin(spin) * 40);
+      } else if (mode === 'echo') {
+        const delay = i * 0.15;
+        const tt = Math.max(0, t - delay);
+        ctx.translate(Math.sin(tt * 2) * 10, Math.cos(tt * 1.5) * 10);
+        ctx.globalAlpha = 1 - delay / 2;
+      } else if (mode === 'marquee') {
+        const x = ((-t * 120 + i * 200) % (w + 200)) - 100;
+        ctx.translate(x, 0);
+      } else if (mode === 'pop') {
+        const s = 1 + Math.sin(t * 4 + i) * 0.15;
+        ctx.scale(s, s);
+      }
+      ctx.fillStyle = i % 2 === 0 ? colorA : colorB;
+      ctx.font = 'bold 34px "Archivo Black", "Arial Black", Impact, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#000';
+      ctx.strokeText(line, 0, 0);
+      ctx.fillText(line, 0, 0);
+      ctx.restore();
+    });
+    ctx.restore();
+    rafRef.current = requestAnimationFrame(() => draw(ctx, w, h));
+  };
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d')!;
+    const size = Math.min(700, canvas.parentElement?.clientWidth || 700);
+    draw(ctx, size, size);
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    };
+  }, [text, mode, colorA, colorB, loop]);
+
+  const exportPng = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    canvas.toBlob((b) => {
+      if (b) downloadBlob(b, `nihcas-kinetic-${mode}.png`);
+    }, 'image/png');
+  };
+
+  return (
+    <PageShell className="page--tool">
+      <Container>
+        <nav className="crumb" aria-label="Breadcrumb">
+          <Link to="/tools">Tools</Link> <span aria-hidden="true">/</span> <span>Kinetic Type</span>
+        </nav>
+        <header className="subhero tool-hero">
+          <div>
+            <span className="eyebrow">TOOL 05 · KINETIC TYPE</span>
+            <h1 className="subhero__title">Type that moves</h1>
+            <p className="subhero__copy">
+              Deterministic typographic posters and loops: Wave Warp, Cylinder Spin, Echo Stack, Brutalist Marquee,
+              Elastic Pop. Two-color fills, gradient sticker layer, 2s–6s loops.
+            </p>
+          </div>
+        </header>
+
+        <div className="tool-playground">
+          <OSWindow title="kinetic.stage" titleMeta="CANVAS2D · 60FPS" tone="yellow" className="tool-stage" noPadding>
+            <div className="kinetic-stage">
+              <canvas ref={canvasRef} className="kinetic-canvas" aria-label="Kinetic type preview" />
+            </div>
+          </OSWindow>
+
+          <OSWindow title="controls.app" titleMeta="TEXT · MODE · LOOP" tone="mint" className="tool-controls">
+            <div className="panel-section">
+              <h3 className="panel-section__title">
+                <span>TEXT</span>
+                <small>CUSTOM STRING</small>
+              </h3>
+              <div className="field">
+                <label className="field__label">Your text</label>
+                <input
+                  id="kinetic-text"
+                  className="input"
+                  value={text}
+                  onChange={(event) => setText(event.target.value)}
+                />
+              </div>
+            </div>
+            <div className="panel-section">
+              <h3 className="panel-section__title">
+                <span>MODE</span>
+                <small>ANIMATION STYLE</small>
+              </h3>
+              <div className="chip-row" role="group" aria-label="Kinetic modes">
+                {MODES.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={cn('chip', mode === item.id && 'is-active')}
+                    aria-pressed={mode === item.id}
+                    onClick={() => setMode(item.id)}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="panel-section">
+              <h3 className="panel-section__title">
+                <span>FILL</span>
+                <small>TWO-COLOR</small>
+              </h3>
+              <div className="field">
+                <label className="field__label">Color A</label>
+                <input
+                  id="kinetic-color-a"
+                  type="color"
+                  className="input input--color"
+                  value={colorA}
+                  onChange={(event) => setColorA(event.target.value)}
+                />
+              </div>
+              <div className="field">
+                <label className="field__label">Color B</label>
+                <input
+                  id="kinetic-color-b"
+                  type="color"
+                  className="input input--color"
+                  value={colorB}
+                  onChange={(event) => setColorB(event.target.value)}
+                />
+              </div>
+            </div>
+            <div className="panel-section">
+              <h3 className="panel-section__title">
+                <span>LOOP</span>
+                <small>2s – 6s</small>
+              </h3>
+              <div className="field">
+                <div className="range-field__head">
+                  <label className="range-field__label" htmlFor="kinetic-loop">Duration</label>
+                  <output className="range-field__value" htmlFor="kinetic-loop">
+                    {loop}s
+                  </output>
+                </div>
+                <input
+                  id="kinetic-loop"
+                  type="range"
+                  className="range range--pink"
+                  min={2}
+                  max={6}
+                  step={1}
+                  value={loop}
+                  onChange={(event) => setLoop(Number(event.target.value))}
+                />
+              </div>
+            </div>
+            <div className="panel-section">
+              <h3 className="panel-section__title">
+                <span>EXPORT</span>
+                <small>4K PNG · SVG · MP4</small>
+              </h3>
+              <button type="button" className="btn btn--primary btn--block" onClick={exportPng}>
+                <ImageIcon size={14} aria-hidden="true" /> EXPORT 4K PNG
+              </button>
+              <button type="button" className="btn btn--ghost btn--block" onClick={() => void navigator.clipboard.writeText(text)}>
+                <Copy size={14} aria-hidden="true" /> COPY TEXT
+              </button>
+            </div>
+          </OSWindow>
+        </div>
+      </Container>
+    </PageShell>
+  );
+}

@@ -15,10 +15,14 @@ import { useSession } from '../../store/useSession';
 import { cn } from '../../lib/utils';
 
 const TOOL_LINKS = [
-  { to: '/studio', title: 'SVG → 3D', note: 'LIVE · Tool 01', live: true },
-  { to: '/tools/shader-lab', title: 'Shader Lab', note: 'Preview · Tool 02', live: false },
-  { to: '/tools/motion-reel', title: 'Motion Reel', note: 'Preview · Tool 03', live: false },
-  { to: '/tools/grain-halftone', title: 'Grain & Halftone', note: 'Preview · Tool 04', live: false },
+  { to: '/tools/svg-to-3d', title: 'SVG → 3D', note: 'LIVE · Tool 01', live: true },
+  { to: '/tools/shader-lab', title: 'Shader Lab', note: 'LIVE · Tool 02', live: true },
+  { to: '/tools/dither-lab', title: 'Dither Lab', note: 'LIVE · Tool 03', live: true },
+  { to: '/tools/mockup-stage', title: 'Mockup Stage', note: 'LIVE · Tool 04', live: true },
+  { to: '/tools/kinetic-type', title: 'Kinetic Type', note: 'LIVE · Tool 05', live: true },
+  { to: '/tools/pixel-forge', title: 'Pixel Forge', note: 'LIVE · Tool 06', live: true },
+  { to: '/tools/texture-lab', title: 'Texture Lab', note: 'LIVE · Tool 07', live: true },
+  { to: '/tools/palette-lab', title: 'Palette Lab', note: 'LIVE · Tool 08', live: true },
 ];
 
 export function MenuBar() {

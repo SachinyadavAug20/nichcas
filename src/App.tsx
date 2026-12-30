@@ -17,7 +17,14 @@ import { LoginPage, SignupPage, MagicLinkPage, AuthCallbackPage } from './pages/
 import OnboardingPage from './pages/OnboardingPage';
 import StudioPage from './pages/studio/StudioPage';
 import StudioNewPage from './pages/studio/StudioNewPage';
-import { ToolsPage, ShaderLabPage, MotionReelPage, GrainHalftonePage } from './pages/tools/ToolsPage';
+import { ToolsPage } from './pages/tools/ToolsPage';
+import { ShaderLabPage } from './pages/tools/ShaderLabPage';
+import { DitherLabPage } from './pages/tools/DitherLabPage';
+import { MockupStagePage } from './pages/tools/MockupStagePage';
+import { KineticTypePage } from './pages/tools/KineticTypePage';
+import { PixelForgePage } from './pages/tools/PixelForgePage';
+import { TextureLabPage } from './pages/tools/TextureLabPage';
+import { PaletteLabPage } from './pages/tools/PaletteLabPage';
 import DesktopPage from './pages/tools/DesktopPage';
 import { ShowcasePage, ShowcaseDetailPage, CreatorPage } from './pages/community/ShowcasePages';
 import PresetsPage from './pages/community/PresetsPage';
@@ -92,8 +99,12 @@ export function App() {
 
           <Route path="/tools" element={<ToolsPage />} />
           <Route path="/tools/shader-lab" element={<ShaderLabPage />} />
-          <Route path="/tools/motion-reel" element={<MotionReelPage />} />
-          <Route path="/tools/grain-halftone" element={<GrainHalftonePage />} />
+          <Route path="/tools/dither-lab" element={<DitherLabPage />} />
+          <Route path="/tools/mockup-stage" element={<MockupStagePage />} />
+          <Route path="/tools/kinetic-type" element={<KineticTypePage />} />
+          <Route path="/tools/pixel-forge" element={<PixelForgePage />} />
+          <Route path="/tools/texture-lab" element={<TextureLabPage />} />
+          <Route path="/tools/palette-lab" element={<PaletteLabPage />} />
           <Route path="/desktop" element={<DesktopPage />} />
 
           <Route path="/showcase" element={<ShowcasePage />} />

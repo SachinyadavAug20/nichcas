@@ -12,26 +12,109 @@ import { cn, downloadBlob } from '../../lib/utils';
    Tool 03 — Dither & Halftone Lab (real Canvas2D dithering)
    ───────────────────────────────────────────────────────────── */
 
-const SAMPLES: Array<{ id: string; name: string; svg: string }> = [
+const SAMPLES: Array<{ id: string; name: string; draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void }> = [
   {
     id: 'peahen',
     name: 'Peahen',
-    svg: `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><circle cx="200" cy="160" r="90" fill="#e6dcfa" stroke="#000" stroke-width="8"/><path d="M130 240 Q200 170 270 240 T330 150" fill="none" stroke="#ff7eb6" stroke-width="10" stroke-linecap="round"/><path d="M150 300 L200 340 L250 300" fill="#ff7eb6" stroke="#000" stroke-width="4"/></svg>`,
+    draw: (ctx, w, h) => {
+      const cx = w / 2, cy = h * 0.4, r = w * 0.22;
+      ctx.fillStyle = '#e6dcfa';
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      ctx.fillStyle = '#ff7eb6';
+      ctx.beginPath();
+      ctx.moveTo(cx - r * 0.7, cy + r * 0.5);
+      ctx.quadraticCurveTo(cx, cy - r * 0.6, cx + r * 0.7, cy + r * 0.5);
+      ctx.quadraticCurveTo(cx + r, cy - r * 0.1, cx - r * 0.7, cy + r * 0.5);
+      ctx.fill();
+      ctx.fillStyle = '#ff7eb6';
+      ctx.beginPath();
+      ctx.moveTo(cx - r * 0.35, cy + r * 0.75);
+      ctx.lineTo(cx, cy + r * 0.9);
+      ctx.lineTo(cx + r * 0.35, cy + r * 0.75);
+      ctx.fill();
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    },
   },
   {
     id: 'bolt',
     name: 'Bolt',
-    svg: `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><path d="M240 40 L160 220 L210 220 L190 360 L270 180 L220 180 Z" fill="#ffe500" stroke="#000" stroke-width="6"/><circle cx="200" cy="200" r="30" fill="#e6dcfa" stroke="#000" stroke-width="4"/></svg>`,
+    draw: (ctx, w, h) => {
+      ctx.fillStyle = '#ffe500';
+      ctx.beginPath();
+      ctx.moveTo(w * 0.6, h * 0.1);
+      ctx.lineTo(w * 0.4, h * 0.55);
+      ctx.lineTo(w * 0.525, h * 0.55);
+      ctx.lineTo(w * 0.475, h * 0.9);
+      ctx.lineTo(w * 0.675, h * 0.45);
+      ctx.lineTo(w * 0.55, h * 0.45);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.fillStyle = '#e6dcfa';
+      ctx.beginPath();
+      ctx.arc(w / 2, h / 2, w * 0.075, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    },
   },
   {
     id: 'star',
     name: 'Star',
-    svg: `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><polygon points="200,40 220,150 330,160 240,230 270,320 200,260 130,320 160,230 70,160 180,150" fill="#ff7eb6" stroke="#000" stroke-width="5"/><circle cx="200" cy="180" r="14" fill="#ffe500"/></svg>`,
+    draw: (ctx, w, h) => {
+      const cx = w / 2, cy = h / 2, outer = w * 0.22, inner = w * 0.11;
+      ctx.fillStyle = '#ffe500';
+      ctx.beginPath();
+      for (let i = 0; i < 10; i += 1) {
+        const radius = i % 2 === 0 ? outer : inner;
+        const angle = (Math.PI * i) / 5 - Math.PI / 2;
+        const x = cx + Math.cos(angle) * radius;
+        const y = cy + Math.sin(angle) * radius;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.fillStyle = '#ffe500';
+      ctx.beginPath();
+      ctx.arc(cx, cy, w * 0.035, 0, Math.PI * 2);
+      ctx.fill();
+    },
   },
   {
     id: 'heart',
     name: 'Heart',
-    svg: `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><path d="M200 320 C200 320 140 260 140 190 C140 130 170 100 200 140 C230 100 260 130 260 190 C260 260 200 320 200 320 Z" fill="#ff7eb6" stroke="#000" stroke-width="6"/><circle cx="200" cy="240" r="20" fill="#ffe500"/></svg>`,
+    draw: (ctx, w, h) => {
+      const cx = w / 2, cy = h * 0.55, s = w * 0.18;
+      ctx.fillStyle = '#ff7eb6';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + s * 0.4);
+      ctx.bezierCurveTo(cx - s, cy - s * 0.2, cx - s * 1.4, cy + s * 0.2, cx - s * 0.5, cy + s * 1.2);
+      ctx.bezierCurveTo(cx - s * 0.1, cy + s * 1.6, cx, cy + s * 0.9, cx, cy + s * 0.9);
+      ctx.bezierCurveTo(cx, cy + s * 0.9, cx + s * 0.1, cy + s * 1.6, cx + s * 0.5, cy + s * 1.2);
+      ctx.bezierCurveTo(cx + s * 1.4, cy + s * 0.2, cx + s, cy - s * 0.2, cx, cy + s * 0.4);
+      ctx.fill();
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.fillStyle = '#ffe500';
+      ctx.beginPath();
+      ctx.arc(cx, cy + s * 0.55, w * 0.05, 0, Math.PI * 2);
+      ctx.fill();
+    },
   },
 ];
 
@@ -61,27 +144,6 @@ function luminance(r: number, g: number, b: number): number {
   return 0.299 * r + 0.587 * g + 0.114 * b;
 }
 
-function distribute(
-  data: Uint8ClampedArray,
-  width: number,
-  height: number,
-  x: number,
-  y: number,
-  quantErr: number,
-  kernel: Array<{ dx: number; dy: number; factor: number }>,
-) {
-  for (const { dx, dy, factor } of kernel) {
-    const nx = x + dx;
-    const ny = y + dy;
-    if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
-      const i = (ny * width + nx) * 4;
-      data[i] = Math.min(255, Math.max(0, data[i] + quantErr * factor));
-      data[i + 1] = Math.min(255, Math.max(0, data[i + 1] + quantErr * factor));
-      data[i + 2] = Math.min(255, Math.max(0, data[i + 2] + quantErr * factor));
-    }
-  }
-}
-
 export function applyDither(
   imageData: ImageData,
   mode: string,
@@ -93,73 +155,81 @@ export function applyDither(
   const { data, width, height } = imageData;
   const gray = new Float32Array(width * height);
 
-  // Convert to grayscale with contrast and threshold applied.
+  // Convert to grayscale with contrast applied (0..1).
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const i = (y * width + x) * 4;
       let v = luminance(data[i], data[i + 1], data[i + 2]);
       v = (v / 255 - 0.5) * contrast + 0.5;
-      v = Math.min(1, Math.max(0, v));
-      gray[y * width + x] = v;
+      gray[y * width + x] = Math.min(1, Math.max(0, v));
     }
   }
 
-  const result = new Uint8ClampedArray(data.length);
+  const ink = hexToRgb(colors[0] ?? '#000000');
+  const paper = hexToRgb(colors[colors.length - 1] ?? '#ffffff');
 
-  if (mode === 'atkinson') {
+  const setPx = (i: number, useInk: boolean) => {
+    if (useInk) {
+      data[i] = ink.r;
+      data[i + 1] = ink.g;
+      data[i + 2] = ink.b;
+    } else {
+      data[i] = paper.r;
+      data[i + 1] = paper.g;
+      data[i + 2] = paper.b;
+    }
+    data[i + 3] = 255;
+  };
+
+  // Error diffusion helper that works in float space on the grayscale buffer.
+  const diffuse = (
+    buf: Float32Array,
+    x: number,
+    y: number,
+    err: number,
+    kernel: Array<{ dx: number; dy: number; factor: number }>,
+  ) => {
+    for (const { dx, dy, factor } of kernel) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
+        buf[ny * width + nx] += err * factor;
+      }
+    }
+  };
+
+  if (mode === 'atkinson' || mode === 'floyd') {
     const buf = gray.slice();
+    const isAtkinson = mode === 'atkinson';
     for (let y = 0; y < height; y += 1) {
       for (let x = 0; x < width; x += 1) {
         const idx = y * width + x;
-        const old = buf[idx];
+        let old = buf[idx];
         const nv = old >= threshold ? 1 : 0;
         buf[idx] = nv;
-        const err = (old - nv) / 8;
-        distribute(buf as unknown as Uint8ClampedArray, width, height, x, y, err, [
-          { dx: 1, dy: 0, factor: 1 },
-          { dx: 2, dy: 0, factor: 1 },
-          { dx: -1, dy: 1, factor: 1 },
-          { dx: 0, dy: 1, factor: 1 },
-          { dx: 1, dy: 1, factor: 1 },
-          { dx: 0, dy: 2, factor: 1 },
-        ]);
+        const err = isAtkinson ? (old - nv) / 8 : old - nv;
+        const kernel = isAtkinson
+          ? [
+              { dx: 1, dy: 0, factor: 1 / 8 },
+              { dx: 2, dy: 0, factor: 1 / 8 },
+              { dx: -1, dy: 1, factor: 1 / 8 },
+              { dx: 0, dy: 1, factor: 1 / 8 },
+              { dx: 1, dy: 1, factor: 1 / 8 },
+              { dx: 0, dy: 2, factor: 1 / 8 },
+            ]
+          : [
+              { dx: 1, dy: 0, factor: 7 / 16 },
+              { dx: -1, dy: 1, factor: 3 / 16 },
+              { dx: 0, dy: 1, factor: 5 / 16 },
+              { dx: 1, dy: 1, factor: 1 / 16 },
+            ];
+        diffuse(buf, x, y, err, kernel);
       }
     }
     for (let y = 0; y < height; y += 1) {
       for (let x = 0; x < width; x += 1) {
         const i = (y * width + x) * 4;
-        const c = colors[buf[y * width + x] === 1 ? 0 : colors.length - 1] || '#000';
-        const rgb = hexToRgb(c);
-        data[i] = rgb.r;
-        data[i + 1] = rgb.g;
-        data[i + 2] = rgb.b;
-      }
-    }
-  } else if (mode === 'floyd') {
-    const buf = gray.slice();
-    for (let y = 0; y < height; y += 1) {
-      for (let x = 0; x < width; x += 1) {
-        const idx = y * width + x;
-        const old = buf[idx];
-        const nv = old >= threshold ? 1 : 0;
-        buf[idx] = nv;
-        const err = old - nv;
-        distribute(buf as unknown as Uint8ClampedArray, width, height, x, y, err, [
-          { dx: 1, dy: 0, factor: 7 / 16 },
-          { dx: -1, dy: 1, factor: 3 / 16 },
-          { dx: 0, dy: 1, factor: 5 / 16 },
-          { dx: 1, dy: 1, factor: 1 / 16 },
-        ]);
-      }
-    }
-    for (let y = 0; y < height; y += 1) {
-      for (let x = 0; x < width; x += 1) {
-        const i = (y * width + x) * 4;
-        const c = colors[buf[y * width + x] === 1 ? 0 : colors.length - 1] || '#000';
-        const rgb = hexToRgb(c);
-        data[i] = rgb.r;
-        data[i + 1] = rgb.g;
-        data[i + 2] = rgb.b;
+        setPx(i, buf[y * width + x] >= threshold);
       }
     }
   } else if (mode.startsWith('bayer')) {
@@ -168,28 +238,17 @@ export function applyDither(
     const max = size * size - 1;
     for (let y = 0; y < height; y += 1) {
       for (let x = 0; x < width; x += 1) {
-        const t = matrix[(y % size) * size + (x % size)] / max;
-        const v = gray[y * width + x];
-        const c = colors[v > t + 0.05 ? 0 : colors.length - 1] || '#000';
         const i = (y * width + x) * 4;
-        const rgb = hexToRgb(c);
-        data[i] = rgb.r;
-        data[i + 1] = rgb.g;
-        data[i + 2] = rgb.b;
+        const t = matrix[(y % size) * size + (x % size)] / max;
+        setPx(i, gray[y * width + x] > t + 0.05);
       }
     }
   } else if (mode === 'riso') {
     for (let y = 0; y < height; y += 1) {
       for (let x = 0; x < width; x += 1) {
         const i = (y * width + x) * 4;
-        const v = gray[y * width + x];
         const dot = Math.sin((x * 0.12) ** 2 + (y * 0.12) ** 2) * 0.5 + 0.5;
-        const d = v > dot ? 1 : 0;
-        const c = colors[d === 1 ? 0 : colors.length - 1] || '#000';
-        const rgb = hexToRgb(c);
-        data[i] = rgb.r;
-        data[i + 1] = rgb.g;
-        data[i + 2] = rgb.b;
+        setPx(i, gray[y * width + x] > dot);
       }
     }
   } else if (mode === 'scanline') {
@@ -197,12 +256,7 @@ export function applyDither(
       const scan = Math.sin(y * 0.25) * 0.3 + 0.7;
       for (let x = 0; x < width; x += 1) {
         const i = (y * width + x) * 4;
-        const v = gray[y * width + x] * scan;
-        const c = colors[v > threshold ? 0 : colors.length - 1] || '#000';
-        const rgb = hexToRgb(c);
-        data[i] = rgb.r;
-        data[i + 1] = rgb.g;
-        data[i + 2] = rgb.b;
+        setPx(i, gray[y * width + x] * scan > threshold);
       }
     }
   } else if (mode === 'ascii') {
@@ -219,8 +273,13 @@ export function applyDither(
         }
         const avg = sum / Math.max(1, n);
         const ch = chars[Math.floor((1 - avg) * (chars.length - 1))];
-        const i = (y * width + x) * 4;
-        data[i] = data[i + 1] = data[i + 2] = ch === ' ' ? 255 : 0;
+        const useInk = ch !== ' ';
+        for (let yy = y; yy < Math.min(y + pixelSize, height); yy += 1) {
+          for (let xx = x; xx < Math.min(x + pixelSize, width); xx += 1) {
+            const i = (yy * width + xx) * 4;
+            setPx(i, useInk);
+          }
+        }
       }
     }
   }
@@ -247,6 +306,7 @@ export function applyDither(
             quantized[i] = nr;
             quantized[i + 1] = ng;
             quantized[i + 2] = nb;
+            quantized[i + 3] = 255;
           }
         }
       }
@@ -269,36 +329,29 @@ export function DitherLabPage() {
   const [threshold, setThreshold] = useState(0.5);
   const [sampleId, setSampleId] = useState<string>('peahen');
   const [colors, setColors] = useState<string[]>(['#000000', '#ffffff']);
-  const [source, setSource] = useState<HTMLImageElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const rafRef = useRef(0);
 
   const sample = SAMPLES.find((item) => item.id === sampleId) ?? SAMPLES[0];
 
   useEffect(() => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => setSource(img);
-    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(sample.svg)}`;
-    return () => {};
-  }, [sample.svg]);
-
-  useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !source) return;
+    if (!canvas) return;
     const ctx = canvas.getContext('2d')!;
     const dpr = window.devicePixelRatio || 1;
-    const size = Math.min(800, source.naturalWidth || 400);
+    const size = 400;
     canvas.width = Math.round(size * dpr);
     canvas.height = Math.round(size * dpr);
     canvas.style.width = `${size}px`;
     canvas.style.height = `${size}px`;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.drawImage(source, 0, 0, size, size);
+    // draw the sample artwork directly onto the canvas (no image/svg load — works headless)
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, size, size);
+    sample.draw(ctx, size, size);
     const imageData = ctx.getImageData(0, 0, size, size);
     applyDither(imageData, mode, pixelSize, contrast, threshold, colors);
     ctx.putImageData(imageData, 0, 0);
-  }, [mode, pixelSize, contrast, threshold, colors, source]);
+  }, [mode, pixelSize, contrast, threshold, colors, sample]);
 
   const exportPng = () => {
     const canvas = canvasRef.current;
@@ -309,8 +362,8 @@ export function DitherLabPage() {
   };
 
   const copySvg = () => {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400">${sample.svg.slice(sample.svg.indexOf('>') + 1)}</svg>`;
-    void navigator.clipboard.writeText(svg);
+    const code = `// NIHCAS Dither Lab — ${sample.name}\nmode: ${mode}\npixelSize: ${pixelSize}px\ncontrast: ${contrast}\nthreshold: ${threshold}\ncolors: ${colors.join(', ')}\n`;
+    void navigator.clipboard.writeText(code);
   };
 
   return (

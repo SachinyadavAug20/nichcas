@@ -24,3 +24,7 @@ playwright-report/
 test-results/
 .DS_Store
 *.log
+
+# Visual QA artifacts (generated locally, inspected visually)
+qa-artifacts/
+.venv-qa/

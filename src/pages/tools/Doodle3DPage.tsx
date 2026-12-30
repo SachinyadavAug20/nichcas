@@ -4,16 +4,17 @@ import { Link, useSearchParams } from 'react-router-dom';
 import * as THREE from 'three';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ArrowRight, Copy, Download, Film, Trash2, Type, Undo, Zap } from 'lucide-react';
+import { ArrowRight, Trash2, Type, Undo } from 'lucide-react';
 import { PageShell, Container } from '../../components/chrome/PageShell';
 import { OSWindow } from '../../components/ui/OSWindow';
 import { Pill } from '../../components/ui/Pill';
 import { Sticker } from '../../components/ui/Sticker';
 import { RangeField, Segmented, Toggle } from '../../components/ui/Field';
 import { SharedStage, STAGE_MATERIALS } from '../../engine/sharedStage';
+import { ViralControls } from '../../components/share/ViralControls';
 import { usePageTitle } from '../../lib/hooks';
 import { cn, downloadBlob } from '../../lib/utils';
-import { copyRemixLink, pushRemixLink, encodeRemix, decodeRemix, type RemixState } from '../../lib/shareRemix';
+import { decodeRemix, remixUrl, type RemixState } from '../../lib/shareRemix';
 import { toast } from '../../store/useToast';
 import type { LightingSettings, MotionSettings, MaterialTuning } from '../../lib/studioTypes';
 
@@ -201,6 +202,8 @@ export function Doodle3DPage() {
   const [brush, setBrush] = useState(DEFAULTS.brush);
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [peahenBadge, setPeahenBadge] = useState(false);
+  const [mode, setMode] = useState<'simple' | 'pro'>('simple');
+  const [guide, setGuide] = useState<'1:1' | '9:16' | '16:9' | '4:5' | 'none'>('1:1');
   const [sceneKey, setSceneKey] = useState(0);
   const [drawing, setDrawing] = useState(false);
   const [overrideSvg, setOverrideSvg] = useState<string | null>(DOODLES[0].svg);
@@ -210,7 +213,7 @@ export function Doodle3DPage() {
   const tuning = useMemo<MaterialTuning>(() => ({ roughness: 0.14, metalness: 1, clearcoat: 0.6, iridescence: 0.2 }), []);
   const lighting = useMemo<LightingSettings>(() => defaultLighting(), []);
   const motion = useMemo<MotionSettings>(() => ({ ...DEFAULTS.motion }), []);
-  const camera = { lens: 46, projection: 'perspective' as const, preset: 'hero' as const, guide: '1:1' as const };
+  const camera = { lens: 46, projection: 'perspective' as const, preset: 'hero' as const, guide: guide as any };
   const base = useMemo(() => 'doodle-3d', []);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -307,15 +310,14 @@ export function Doodle3DPage() {
     params: { puff, bevel, depth, brush },
   };
 
-  const handleCopyLink = useCallback(async () => {
-    const ok = await copyRemixLink(remixState);
-    toast(ok ? 'Remix link copied.' : 'Clipboard blocked — copy from the address bar.', ok ? 'success' : 'error');
-  }, [remixState]);
+  const remixLink = useMemo(() => remixUrl(remixState), [remixState]);
 
-  const handleUpdateUrl = useCallback(() => {
-    pushRemixLink(remixState);
-    setSearchParams({ remix: encodeRemix(remixState) }, { replace: true });
-  }, [remixState, setSearchParams]);
+  const onSurpriseMe = useCallback(() => {
+    const random = DOODLES[Math.floor(Math.random() * DOODLES.length)];
+    setOverrideSvg(random.svg);
+    setStrokes([]);
+    setSceneKey((k) => k + 1);
+  }, []);
 
   /* ── Exports ────────────────────────────────────────────────────── */
   const handleExport = useCallback(
@@ -395,7 +397,7 @@ export function Doodle3DPage() {
                 lighting={lighting}
                 motion={motion}
                 camera={camera}
-                guide="1:1"
+                guide={guide}
                 baseName={base}
                 onReady={handleReady}
               />
@@ -510,36 +512,20 @@ export function Doodle3DPage() {
                 label="Peahen corner badge"
                 description="Tiny crisp pixel-peahen on exports."
               />
-              <div className="chip-row chip-row--block">
-                <button type="button" className="btn btn--primary btn--block" onClick={() => handleExport('PNG')}>
-                  <Download size={14} aria-hidden="true" /> DOWNLOAD 4K PNG
-                </button>
-                <button type="button" className="btn btn--ghost btn--block" onClick={() => handleExport('MP4')}>
-                  <Film size={14} aria-hidden="true" /> DOWNLOAD 60FPS MP4
-                </button>
-                <button type="button" className="btn btn--ghost btn--block" onClick={() => handleExport('GLB')}>
-                  <Zap size={14} aria-hidden="true" /> DOWNLOAD .GLB
-                </button>
-              </div>
-              <div className="chip-row chip-row--block" style={{ marginTop: 8 }}>
-                <button
-                  type="button"
-                  className="btn btn--ghost btn--block btn--mint"
-                  onClick={handleCopyPng}
-                >
-                  <Copy size={14} aria-hidden="true" /> COPY PNG
-                </button>
-                <button
-                  type="button"
-                  className="btn btn--mint btn--block"
-                  onClick={() => {
-                    void handleCopyLink();
-                    void handleUpdateUrl();
-                  }}
-                >
-                  <Copy size={14} aria-hidden="true" /> COPY REMIX LINK
-                </button>
-              </div>
+              <ViralControls
+                api={apiRef.current}
+                baseName={base}
+                guide={guide}
+                onSetGuide={(value) => setGuide(value as any)}
+                peahenBadge={peahenBadge}
+                onSetPeahenBadge={setPeahenBadge}
+                canExport={true}
+                onExport={handleExport}
+                remixUrl={remixLink}
+                onSurpriseMe={onSurpriseMe}
+                mode={mode}
+                onSetMode={setMode}
+              />
             </div>
           </OSWindow>
         </div>

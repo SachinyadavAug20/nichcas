@@ -2817,3 +2817,422 @@ a.chip:active {
     min-height: 400px;
   }
 }
+
+/* ─────────────────────────────────────────────────────────────
+   ⌘K Command Palette
+   ───────────────────────────────────────────────────────────── */
+
+.command-palette {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(11, 7, 18, 0.55);
+  backdrop-filter: blur(4px);
+}
+
+.command-palette.is-open {
+  display: flex;
+}
+
+.command-palette__backdrop {
+  position: absolute;
+  inset: 0;
+}
+
+.command-palette__window {
+  position: relative;
+  width: min(92vw, 720px);
+  height: min(82vh, 620px);
+  display: flex;
+  flex-direction: column;
+  box-shadow: 8px 8px 0 var(--ink-black);
+  animation: modal-pop 220ms var(--ease-spring) both;
+  overflow: hidden;
+}
+
+.command-palette__inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.command-palette__search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 2px solid var(--ink-black);
+  background: var(--window-cream);
+}
+
+.command-palette__search svg {
+  flex-shrink: 0;
+  opacity: 0.6;
+}
+
+.command-palette__input {
+  flex: 1;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  font: inherit;
+  color: inherit;
+  font-size: 14px;
+  min-width: 0;
+}
+
+.command-palette__random,
+.command-palette__close {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  background: var(--cta-yellow);
+  border: 2px solid var(--ink-black);
+  color: var(--ink-black);
+  font-size: 11px;
+  cursor: pointer;
+  flex-shrink: 0;
+  margin-left: 6px;
+  box-shadow: 2px 2px 0 var(--ink-black);
+}
+
+.command-palette__close {
+  background: var(--window-cream);
+}
+
+.command-palette__list {
+  overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+}
+
+.command-palette__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--window-cream);
+  border: 2px solid transparent;
+  border-radius: 4px;
+  color: var(--ink-black);
+  cursor: pointer;
+  margin-bottom: 6px;
+  transition: background 90ms ease, border-color 90ms ease, transform 90ms ease;
+}
+
+.command-palette__item:hover,
+.command-palette__item.is-active {
+  background: var(--cta-yellow);
+  border-color: var(--ink-black);
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--ink-black);
+}
+
+.command-palette__item-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border: 2px solid var(--ink-black);
+  border-radius: 4px;
+  background: var(--paper);
+  box-shadow: 2px 2px 0 var(--ink-black);
+  font-size: 16px;
+  line-height: 1;
+}
+
+.command-palette__item-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.command-palette__item-label {
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.command-palette__item-hint {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--muted);
+  line-height: 1.2;
+}
+
+.command-palette__item-kicker {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-left: auto;
+  margin-right: 6px;
+}
+
+.command-palette__empty {
+  padding: 30px;
+  text-align: center;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.command-palette__random-item {
+  margin-top: 8px;
+  padding: 10px;
+  background: var(--mint-bar);
+  border: 2px solid var(--ink-black);
+  border-radius: 4px;
+  color: var(--ink-black);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 3px 3px 0 var(--ink-black);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Share / Export Modal
+   ───────────────────────────────────────────────────────────── */
+
+.share-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+  overflow-y: auto;
+  padding: 4px 0 0;
+}
+
+.share-modal__tabs {
+  display: flex;
+  background: #e7e1f2;
+  border: 2px solid var(--ink-black);
+  border-radius: 4px;
+  padding: 3px;
+  margin: 0 14px 14px;
+}
+
+.share-modal__tab {
+  flex: 1;
+  padding: 7px 10px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  background: transparent;
+  border: 0;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.share-modal__tab.is-active {
+  background: var(--window-cream);
+  color: var(--ink-black);
+  box-shadow: 2px 2px 0 var(--ink-black);
+}
+
+.share-panel,
+.export-panel {
+  margin: 0 14px;
+}
+
+.share-panel__row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.share-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-black);
+  background: var(--cta-yellow);
+  border: 2px solid var(--ink-black);
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 var(--ink-black);
+  cursor: pointer;
+  flex: 1;
+  min-width: 0;
+}
+
+.share-btn:hover {
+  background: var(--window-cream);
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--ink-black);
+}
+
+.share-btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--ink-black);
+}
+
+.share-btn.is-copied {
+  background: var(--mint-bar);
+  border-color: var(--ink-black);
+}
+
+.share-btn--outline {
+  background: var(--window-cream);
+}
+
+.share-btn--x {
+  background: var(--accent-bubblegum);
+}
+
+.share-btn--random {
+  background: #cdb9ff;
+}
+
+.share-btn.is-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  filter: grayscale(0.6);
+}
+
+.share-btn--block {
+  width: 100%;
+}
+
+.share-panel__hint,
+.export-panel__hint {
+  margin-top: 10px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.share-modal__section-title {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  margin: 16px 0 8px;
+  display: block;
+}
+
+.chip-row--block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chip-row--block .chip {
+  width: 100%;
+  justify-content: flex-start;
+  padding-left: 14px;
+}
+
+.export-panel__badge {
+  margin-top: 10px;
+}
+
+/* Ensure OS window title used by CommandPalette doesn't double-render awkwardly */
+.command-palette__window .os-window__title {
+  background: var(--mint-bar);
+  padding: 0 6px;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Viral Controls (Simple/Pro + Surprise Me + Share bar)
+   ───────────────────────────────────────────────────────────── */
+
+.viral-controls {
+  margin: 0 14px 14px;
+}
+
+.viral-controls__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: var(--window-cream);
+  border: 2px solid var(--ink-black);
+  border-radius: 5px;
+  box-shadow: 3px 3px 0 var(--ink-black);
+  padding: 8px 10px;
+}
+
+.viral-controls__mode {
+  flex-shrink: 0;
+  max-width: 210px;
+}
+
+.viral-controls__actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+
+.viral-controls__actions .btn {
+  white-space: nowrap;
+}
+
+/* Simple/Pro mode indicator */
+.mode-badge {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 3px;
+  border: 1.5px solid var(--ink-black);
+  color: var(--ink-black);
+  background: var(--paper);
+  box-shadow: 2px 2px 0 var(--ink-black);
+}
+
+.mode-badge--pro {
+  background: var(--cta-yellow);
+}
+
+/* Ensure Segmented inside viral controls stays compact */
+.viral-controls__mode .seg {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+.viral-controls__mode .seg__btn {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: var(--muted);
+}
+.viral-controls__mode .seg__btn.is-active {
+  background: var(--cta-yellow);
+  color: var(--ink-black);
+  box-shadow: 2px 2px 0 var(--ink-black);
+}
+
+

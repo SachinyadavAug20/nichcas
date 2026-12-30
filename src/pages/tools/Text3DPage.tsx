@@ -10,10 +10,18 @@ import { Pill } from '../../components/ui/Pill';
 import { Sticker } from '../../components/ui/Sticker';
 import { RangeField, Segmented, Toggle, FieldShell } from '../../components/ui/Field';
 import { SharedStage, STAGE_MATERIALS } from '../../engine/sharedStage';
+import { ViralControls } from '../../components/share/ViralControls';
 import { usePageTitle } from '../../lib/hooks';
 import { cn, downloadBlob } from '../../lib/utils';
 import { textToSvg } from '../../lib/textToSvg';
-import { copyRemixLink, pushRemixLink, encodeRemix, decodeRemix, type RemixState } from '../../lib/shareRemix';
+import {
+  copyRemixLink,
+  pushRemixLink,
+  encodeRemix,
+  decodeRemix,
+  remixUrl,
+  type RemixState,
+} from '../../lib/shareRemix';
 import { toast } from '../../store/useToast';
 import type { LightingSettings, MotionSettings, MaterialTuning } from '../../lib/studioTypes';
 
@@ -173,6 +181,7 @@ export function Text3DPage() {
   const [curve, setCurve] = useState(remix?.params?.curve == null ? DEFAULTS.curve : Number(remix.params.curve));
   const [spacing, setSpacing] = useState(remix?.params?.spacing == null ? DEFAULTS.spacing : Number(remix.params.spacing));
   const [peahenBadge, setPeahenBadge] = useState(false);
+  const [mode, setMode] = useState<'simple' | 'pro'>('simple');
   const [guide, setGuide] = useState<'1:1' | '9:16' | '16:9' | '4:5' | 'none'>('1:1');
   const [sceneKey, setSceneKey] = useState(0);
 
@@ -245,15 +254,13 @@ export function Text3DPage() {
     [text, vibe, material, puff, bevel, depth, curve, spacing],
   );
 
-  const handleCopyLink = useCallback(async () => {
-    const ok = await copyRemixLink(remixState);
-    toast(ok ? 'Remix link copied.' : 'Clipboard blocked — copy from the address bar.', ok ? 'success' : 'error');
-  }, [remixState]);
+  const remixLink = useMemo(() => remixUrl(remixState), [remixState]);
 
-  const handleUpdateUrl = useCallback(() => {
-    pushRemixLink(remixState);
-    setSearchParams({ remix: encodeRemix(remixState) }, { replace: true });
-  }, [remixState, setSearchParams]);
+  const onSurpriseMe = useCallback(() => {
+    const random = VIBES[Math.floor(Math.random() * VIBES.length)];
+    setVibe(random.id);
+    setSceneKey((k) => k + 1);
+  }, []);
 
   /* ── Exports ────────────────────────────────────────────────────── */
 
@@ -284,17 +291,6 @@ export function Text3DPage() {
     },
     [apiRef, base, peahenBadge],
   );
-
-  const handleCopyPng = useCallback(async () => {
-    const api = apiRef.current;
-    if (!api) return;
-    try {
-      const ok = await api.copyPng({ peahenBadge });
-      toast(ok ? 'PNG copied to clipboard.' : 'Clipboard blocked.', ok ? 'success' : 'error');
-    } catch {
-      toast('Could not copy PNG.', 'error');
-    }
-  }, [apiRef, peahenBadge]);
 
   return (
     <PageShell className="page--tool">
@@ -480,36 +476,20 @@ export function Text3DPage() {
                 label="Peahen corner badge"
                 description="Tiny crisp pixel-peahen on exports (free exports show it by default)."
               />
-              <div className="chip-row chip-row--block">
-                <button type="button" className="btn btn--primary btn--block" onClick={() => handleExport('PNG')}>
-                  <Download size={14} aria-hidden="true" /> DOWNLOAD 4K PNG
-                </button>
-                <button type="button" className="btn btn--ghost btn--block" onClick={() => handleExport('MP4')}>
-                  <Film size={14} aria-hidden="true" /> DOWNLOAD 60FPS MP4
-                </button>
-                <button type="button" className="btn btn--ghost btn--block" onClick={() => handleExport('GLB')}>
-                  <Zap size={14} aria-hidden="true" /> DOWNLOAD .GLB
-                </button>
-              </div>
-              <div className="chip-row chip-row--block" style={{ marginTop: 8 }}>
-                <button
-                  type="button"
-                  className="btn btn--ghost btn--block btn--mint"
-                  onClick={handleCopyPng}
-                >
-                  <Copy size={14} aria-hidden="true" /> COPY PNG
-                </button>
-                <button
-                  type="button"
-                  className="btn btn--mint btn--block"
-                  onClick={() => {
-                    void handleCopyLink();
-                    void handleUpdateUrl();
-                  }}
-                >
-                  <Copy size={14} aria-hidden="true" /> COPY REMIX LINK
-                </button>
-              </div>
+              <ViralControls
+                api={apiRef.current}
+                baseName={base}
+                guide={guide}
+                onSetGuide={setGuide}
+                peahenBadge={peahenBadge}
+                onSetPeahenBadge={setPeahenBadge}
+                canExport={true}
+                onExport={handleExport}
+                remixUrl={remixLink}
+                onSurpriseMe={onSurpriseMe}
+                mode={mode}
+                onSetMode={setMode}
+              />
             </div>
           </OSWindow>
         </div>

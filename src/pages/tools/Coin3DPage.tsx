@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import * as THREE from 'three';
-import { ArrowRight, Copy, Download, Film, Image as ImageIcon, RefreshCw, Zap } from 'lucide-react';
+import { ArrowRight, Image as ImageIcon, RefreshCw } from 'lucide-react';
 import { PageShell, Container } from '../../components/chrome/PageShell';
 import { OSWindow } from '../../components/ui/OSWindow';
 import { Pill } from '../../components/ui/Pill';
@@ -9,9 +9,10 @@ import { Sticker } from '../../components/ui/Sticker';
 import { RangeField, Segmented, Toggle, FieldShell } from '../../components/ui/Field';
 import { SharedStage } from '../../engine/sharedStage';
 import { buildCoin } from '../../engine/coinBuilder';
+import { ViralControls } from '../../components/share/ViralControls';
 import { usePageTitle } from '../../lib/hooks';
 import { cn, downloadBlob } from '../../lib/utils';
-import { copyRemixLink, pushRemixLink, encodeRemix, decodeRemix, type RemixState } from '../../lib/shareRemix';
+import { decodeRemix, remixUrl, type RemixState } from '../../lib/shareRemix';
 import { toast } from '../../store/useToast';
 import type { LightingSettings, MotionSettings, MaterialTuning } from '../../lib/studioTypes';
 
@@ -86,6 +87,8 @@ export function Coin3DPage() {
   );
   const [reeds, setReeds] = useState(remix?.params?.reeds == null ? DEFAULTS.reeds : Number(remix.params.reeds));
   const [peahenBadge, setPeahenBadge] = useState(false);
+  const [mode, setMode] = useState<'simple' | 'pro'>('simple');
+  const [guide, setGuide] = useState<'1:1' | '9:16' | '16:9' | '4:5' | 'none'>('1:1');
   const [sceneKey, setSceneKey] = useState(0);
 
   const metal = useMemo(() => METALS.find((m) => m.id === metalId) ?? METALS[0], [metalId]);
@@ -95,7 +98,7 @@ export function Coin3DPage() {
   );
   const lighting = useMemo<LightingSettings>(() => defaultLighting(), []);
   const motion = useMemo<MotionSettings>(() => ({ type: 'spin', duration: 5, playing: true }), []);
-  const camera = { lens: 46, projection: 'perspective' as const, preset: 'hero' as const, guide: '1:1' as const };
+  const camera = { lens: 46, projection: 'perspective' as const, preset: 'hero' as const, guide: guide as any };
   const base = useMemo(() => `coin-${metalId}`, [metalId]);
 
   const apiRef = useRef<any>(null);
@@ -144,15 +147,13 @@ export function Coin3DPage() {
     params: { topText, bottomText, radius, thickness, reeds },
   };
 
-  const handleCopyLink = useCallback(async () => {
-    const ok = await copyRemixLink(remixState);
-    toast(ok ? 'Remix link copied.' : 'Clipboard blocked — copy from the address bar.', ok ? 'success' : 'error');
-  }, [remixState]);
+  const remixLink = useMemo(() => remixUrl(remixState), [remixState]);
 
-  const handleUpdateUrl = useCallback(() => {
-    pushRemixLink(remixState);
-    setSearchParams({ remix: encodeRemix(remixState) }, { replace: true });
-  }, [remixState, setSearchParams]);
+  const onSurpriseMe = useCallback(() => {
+    const random = METALS[Math.floor(Math.random() * METALS.length)];
+    setMetalId(random.id);
+    setSceneKey((k) => k + 1);
+  }, []);
 
   /* ── Exports ────────────────────────────────────────────────────── */
   const handleExport = useCallback(
@@ -342,36 +343,20 @@ export function Coin3DPage() {
                 label="Peahen corner badge"
                 description="Tiny crisp pixel-peahen on exports."
               />
-              <div className="chip-row chip-row--block">
-                <button type="button" className="btn btn--primary btn--block" onClick={() => handleExport('PNG')}>
-                  <Download size={14} aria-hidden="true" /> DOWNLOAD 4K PNG
-                </button>
-                <button type="button" className="btn btn--ghost btn--block" onClick={() => handleExport('MP4')}>
-                  <Film size={14} aria-hidden="true" /> DOWNLOAD 60FPS MP4
-                </button>
-                <button type="button" className="btn btn--ghost btn--block" onClick={() => handleExport('GLB')}>
-                  <Zap size={14} aria-hidden="true" /> DOWNLOAD .GLB
-                </button>
-              </div>
-              <div className="chip-row chip-row--block" style={{ marginTop: 8 }}>
-                <button
-                  type="button"
-                  className="btn btn--ghost btn--block btn--mint"
-                  onClick={handleCopyPng}
-                >
-                  <Copy size={14} aria-hidden="true" /> COPY PNG
-                </button>
-                <button
-                  type="button"
-                  className="btn btn--mint btn--block"
-                  onClick={() => {
-                    void handleCopyLink();
-                    void handleUpdateUrl();
-                  }}
-                >
-                  <Copy size={14} aria-hidden="true" /> COPY REMIX LINK
-                </button>
-              </div>
+              <ViralControls
+                api={apiRef.current}
+                baseName={base}
+                guide={guide}
+                onSetGuide={(value) => setGuide(value as any)}
+                peahenBadge={peahenBadge}
+                onSetPeahenBadge={setPeahenBadge}
+                canExport={true}
+                onExport={handleExport}
+                remixUrl={remixLink}
+                onSurpriseMe={onSurpriseMe}
+                mode={mode}
+                onSetMode={setMode}
+              />
             </div>
           </OSWindow>
         </div>

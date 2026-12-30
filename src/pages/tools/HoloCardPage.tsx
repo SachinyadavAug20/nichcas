@@ -8,9 +8,17 @@ import { Pill } from '../../components/ui/Pill';
 import { Sticker } from '../../components/ui/Sticker';
 import { RangeField, Segmented, Toggle, FieldShell } from '../../components/ui/Field';
 import { SharedStage } from '../../engine/sharedStage';
+import { ViralControls } from '../../components/share/ViralControls';
 import { usePageTitle } from '../../lib/hooks';
-import { cn, copyText, downloadBlob } from '../../lib/utils';
-import { copyRemixLink, pushRemixLink, encodeRemix, decodeRemix, type RemixState } from '../../lib/shareRemix';
+import { cn, downloadBlob } from '../../lib/utils';
+import {
+  copyRemixLink,
+  pushRemixLink,
+  encodeRemix,
+  decodeRemix,
+  remixUrl,
+  type RemixState,
+} from '../../lib/shareRemix';
 import { toast } from '../../store/useToast';
 import type { LightingSettings, MotionSettings, MaterialTuning } from '../../lib/studioTypes';
 
@@ -208,6 +216,8 @@ export function HoloCardPage() {
   const [avatarId, setAvatarId] = useState<string | null>(remix?.photo ?? null);
   const [flipped, setFlipped] = useState(false);
   const [peahenBadge, setPeahenBadge] = useState(false);
+  const [mode, setMode] = useState<'simple' | 'pro'>('simple');
+  const [guide, setGuide] = useState<'1:1' | '9:16' | '16:9' | '4:5' | 'none'>('1:1');
   const [sceneKey, setSceneKey] = useState(0);
 
   const preset = useMemo(() => PRESETS.find((p) => p.id === presetId) ?? PRESETS[0], [presetId]);
@@ -301,15 +311,13 @@ export function HoloCardPage() {
     photo: avatarId ?? undefined,
   };
 
-  const handleCopyLink = useCallback(async () => {
-    const ok = await copyRemixLink(remixState);
-    toast(ok ? 'Remix link copied.' : 'Clipboard blocked — copy from the address bar.', ok ? 'success' : 'error');
-  }, [remixState]);
+  const remixLink = useMemo(() => remixUrl(remixState), [remixState]);
 
-  const handleUpdateUrl = useCallback(() => {
-    pushRemixLink(remixState);
-    setSearchParams({ remix: encodeRemix(remixState) }, { replace: true });
-  }, [remixState, setSearchParams]);
+  const onSurpriseMe = useCallback(() => {
+    const random = PRESETS[Math.floor(Math.random() * PRESETS.length)];
+    setPresetId(random.id);
+    setSceneKey((k) => k + 1);
+  }, []);
 
   /* ── Exports ────────────────────────────────────────────────────── */
   const handleExport = useCallback(
@@ -339,17 +347,6 @@ export function HoloCardPage() {
     },
     [apiRef, base, peahenBadge],
   );
-
-  const handleCopyPng = useCallback(async () => {
-    const api = apiRef.current;
-    if (!api) return;
-    try {
-      const ok = await api.copyPng({ peahenBadge });
-      toast(ok ? 'PNG copied to clipboard.' : 'Clipboard blocked.', ok ? 'success' : 'error');
-    } catch {
-      toast('Could not copy PNG.', 'error');
-    }
-  }, [apiRef, peahenBadge]);
 
   const handleImport = useCallback((file: File) => {
     const reader = new FileReader();
@@ -399,7 +396,7 @@ export function HoloCardPage() {
                 lighting={lighting}
                 motion={motion}
                 camera={camera}
-                guide="1:1"
+                guide={guide}
                 flip={flipped}
                 baseName={base}
                 onReady={handleReady}
@@ -518,36 +515,20 @@ export function HoloCardPage() {
                 label="Peahen corner badge"
                 description="Tiny crisp pixel-peahen on exports."
               />
-              <div className="chip-row chip-row--block">
-                <button type="button" className="btn btn--primary btn--block" onClick={() => handleExport('PNG')}>
-                  <Download size={14} aria-hidden="true" /> DOWNLOAD 4K PNG
-                </button>
-                <button type="button" className="btn btn--ghost btn--block" onClick={() => handleExport('MP4')}>
-                  <Film size={14} aria-hidden="true" /> DOWNLOAD 60FPS MP4
-                </button>
-                <button type="button" className="btn btn--ghost btn--block" onClick={() => handleExport('GLB')}>
-                  <Zap size={14} aria-hidden="true" /> DOWNLOAD .GLB
-                </button>
-              </div>
-              <div className="chip-row chip-row--block" style={{ marginTop: 8 }}>
-                <button
-                  type="button"
-                  className="btn btn--ghost btn--block btn--mint"
-                  onClick={handleCopyPng}
-                >
-                  <Copy size={14} aria-hidden="true" /> COPY PNG
-                </button>
-                <button
-                  type="button"
-                  className="btn btn--mint btn--block"
-                  onClick={() => {
-                    void handleCopyLink();
-                    void handleUpdateUrl();
-                  }}
-                >
-                  <Copy size={14} aria-hidden="true" /> COPY REMIX LINK
-                </button>
-              </div>
+              <ViralControls
+                api={apiRef.current}
+                baseName={base}
+                guide={guide}
+                onSetGuide={(value) => setGuide(value as any)}
+                peahenBadge={peahenBadge}
+                onSetPeahenBadge={setPeahenBadge}
+                canExport={true}
+                onExport={handleExport}
+                remixUrl={remixLink}
+                onSurpriseMe={onSurpriseMe}
+                mode={mode}
+                onSetMode={setMode}
+              />
             </div>
           </OSWindow>
         </div>

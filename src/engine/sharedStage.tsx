@@ -21,6 +21,8 @@ export interface StageCtx {
   lighting: LightingSettings;
 }
 
+export type StudioBackdrop = 'violet' | 'obsidian' | 'lilac' | 'mint' | 'transparent';
+
 export interface SharedStageProps {
   /** Increment this (from the tool) whenever geometry/material state changes enough to rebuild the scene. */
   sceneKey: number;
@@ -33,6 +35,8 @@ export interface SharedStageProps {
   guide?: AspectGuide;
   /** Rotate the content 180° around Y (front/back flip). */
   flip?: boolean;
+  /** Studio backdrop environment. */
+  backdrop?: StudioBackdrop;
   baseName?: string;
   onReady?: (api: SharedStageApi) => void;
   className?: string;
@@ -81,6 +85,38 @@ export const GUIDE_RATIOS: Record<Exclude<AspectGuide, 'none'>, number> = {
   '9:16': 9 / 16,
   '4:5': 4 / 5,
 };
+
+export const BACKDROP_COLORS: Record<StudioBackdrop, { bg: string; glow: string; grid: string }> = {
+  violet: { bg: '#1a0d2e', glow: '#4d2c8f', grid: 'rgba(255, 229, 0, 0.10)' },
+  obsidian: { bg: '#0b0712', glow: '#2a1450', grid: 'rgba(123, 241, 168, 0.08)' },
+  lilac: { bg: '#e9defc', glow: '#c9b2f6', grid: 'rgba(26, 13, 46, 0.12)' },
+  mint: { bg: '#d9fbe5', glow: '#7bf1a8', grid: 'rgba(26, 13, 46, 0.10)' },
+  transparent: { bg: 'transparent', glow: 'transparent', grid: 'transparent' },
+};
+
+/** Soft grounded contact shadow drawn beneath the model so it feels physically weighted. */
+function makeContactShadow(): THREE.Mesh {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d')!;
+  const grad = ctx.createRadialGradient(128, 128, 6, 128, 128, 126);
+  grad.addColorStop(0, 'rgba(0, 0, 0, 0.55)');
+  grad.addColorStop(0.45, 'rgba(0, 0, 0, 0.22)');
+  grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 256);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.6, 2.6),
+    new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, toneMapped: false }),
+  );
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.y = -0.02;
+  mesh.renderOrder = -1;
+  return mesh;
+}
 
 export const STAGE_MATERIALS: Array<{
   id: MaterialDef['id'];
@@ -186,6 +222,7 @@ export function SharedStage({
   camera = { lens: 42, projection: 'perspective' as const, preset: 'hero' as const, guide: 'none' as const },
   guide = 'none',
   flip = false,
+  backdrop = 'violet' as const,
   baseName = 'nihcas',
   onReady,
   className,
@@ -196,8 +233,18 @@ export function SharedStage({
   const rafRef = useRef<number | null>(null);
   const buildRef = useRef(build);
   buildRef.current = build;
-  const propsRef = useRef({ materialId, tuning, lighting, motion, camera, guide, baseName, flip: false });
-  propsRef.current = { materialId, tuning, lighting, motion, camera, guide, baseName, flip };
+  const propsRef = useRef<{
+    materialId: string;
+    tuning: MaterialTuning | undefined;
+    lighting: LightingSettings;
+    motion: MotionSettings;
+    camera: CameraSettings;
+    guide: AspectGuide;
+    baseName: string;
+    flip: boolean;
+    backdrop: StudioBackdrop;
+  }>({ materialId, tuning, lighting, motion, camera, guide, baseName, flip: false, backdrop: 'violet' });
+  propsRef.current = { materialId, tuning, lighting, motion, camera, guide, baseName, flip, backdrop };
 
   // ── Scene lifecycle: rebuilt whenever sceneKey changes ───────────────
   useEffect(() => {
@@ -229,6 +276,7 @@ export function SharedStage({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 
     const scene = new THREE.Scene();
+    scene.background = new THREE.Color(BACKDROP_COLORS[propsRef.current.backdrop].bg);
     const pmrem = new THREE.PMREMGenerator(renderer);
     pmrem.compileEquirectangularShader();
 
@@ -253,6 +301,17 @@ export function SharedStage({
     controls.maxPolarAngle = Math.PI - 0.06;
     controls.autoRotateSpeed = 1.1;
 
+    // Idle pointer-parallax: subtle tilt of the model toward the cursor.
+    let pointerX = 0;
+    let pointerY = 0;
+    canvas.addEventListener('pointermove', (event) => {
+      const rect = canvas.getBoundingClientRect();
+      pointerX = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerY = ((event.clientY - rect.top) / rect.height) * 2 - 1;
+      dirty = true;
+      startLoop();
+    });
+
     const keyLight = new THREE.DirectionalLight('#ffffff', 3);
     const fillLight = new THREE.DirectionalLight('#ffffff', 1.5);
     const rimLight = new THREE.DirectionalLight('#ff9bd6', 2);
@@ -261,6 +320,10 @@ export function SharedStage({
     fillLight.position.set(5.5, 1.2, 5);
     rimLight.position.set(0.5, 3.6, -6);
     scene.add(keyLight, fillLight, rimLight, hemiLight);
+
+    // Soft grounded contact shadow beneath the model.
+    const contactShadow = makeContactShadow();
+    scene.add(contactShadow);
 
     const modelRoot = new THREE.Group();
     const motionGroup = new THREE.Group();
@@ -314,7 +377,7 @@ export function SharedStage({
       hemiLight.color.set(light.temp === 'warm' ? '#ffe4c4' : light.temp === 'cool' ? '#cfe8ff' : '#ffffff');
       hemiLight.groundColor.set(light.temp === 'warm' ? '#4a2a3a' : '#2d1a4d');
       renderer.toneMapping = light.tone === 'neutral' ? THREE.NeutralToneMapping : THREE.AgXToneMapping;
-      bakeEnvironment();
+      scene.background = new THREE.Color(BACKDROP_COLORS[p.backdrop].bg);
       dirty = true;
     }
 
@@ -425,6 +488,11 @@ export function SharedStage({
           break;
       }
       if (propsRef.current.flip) motionGroup.rotation.y += Math.PI;
+      // Idle pointer-parallax tilt (subtle, only when not orbiting).
+      if (!interacting) {
+        motionGroup.rotation.x += pointerY * 0.06;
+        motionGroup.rotation.y += pointerX * 0.06;
+      }
     }
 
     function renderOnce(now: number, advance: boolean) {
@@ -719,7 +787,7 @@ export function SharedStage({
   // Non-geometry prop changes just flag a redraw.
   useEffect(() => {
     apiRef.current?.redraw();
-  }, [materialId, tuning, lighting, motion, camera, guide, flip]);
+  }, [materialId, tuning, lighting, motion, camera, guide, flip, backdrop]);
 
   const css = guideCss(guide);
   return (

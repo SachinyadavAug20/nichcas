@@ -1,7 +1,8 @@
-import { useEffect } from 'react';
-import { Route, Routes, useLocation } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { MenuBar } from './components/chrome/MenuBar';
 import { Toaster } from './components/chrome/Toaster';
+import { CommandPalette } from './components/share/CommandPalette';
 import { ScrollToTop } from './lib/hooks';
 import { usePreferences } from './store/usePreferences';
 import { seedCustomPresets, seedExports, seedProjects } from './lib/db';
@@ -71,6 +72,48 @@ function PixelCursorSync() {
 export function App() {
   const location = useLocation();
   const isStudio = location.pathname === '/studio';
+  const navigate = useNavigate();
+  const [commandOpen, setCommandOpen] = useState(false);
+
+  // Global ⌘K / Ctrl+K quick tool launcher.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key === 'k') {
+        event.preventDefault();
+        setCommandOpen((open) => !open);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+
+  const openRandomTool = () => {
+    const tools = [
+      '/tools/svg-to-3d',
+      '/tools/shader-lab',
+      '/tools/dither-lab',
+      '/tools/mockup-stage',
+      '/tools/kinetic-type',
+      '/tools/pixel-forge',
+      '/tools/texture-lab',
+      '/tools/palette-lab',
+      '/tools/3d-text',
+      '/tools/holo-card',
+      '/tools/doodle-3d',
+      '/tools/3d-coin',
+      '/tools/3d-disc',
+      '/tools/3d-charm',
+      '/tools/3d-cassette',
+      '/tools/3d-capsule',
+      '/tools/3d-ticket',
+      '/tools/3d-polaroid',
+      '/tools/3d-can',
+      '/tools/3d-qr',
+    ];
+    const pick = tools[Math.floor(Math.random() * tools.length)];
+    setCommandOpen(false);
+    navigate(pick);
+  };
 
   return (
     <>
@@ -142,6 +185,11 @@ export function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </div>
+      <CommandPalette
+        open={commandOpen}
+        onClose={() => setCommandOpen(false)}
+        onRandomTool={openRandomTool}
+      />
       <Toaster />
     </>
   );

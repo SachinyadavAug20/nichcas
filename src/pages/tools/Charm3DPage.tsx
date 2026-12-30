@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import * as THREE from 'three';
-import { ArrowRight, Copy, Download, Film, Image as ImageIcon, Zap } from 'lucide-react';
+import { ArrowRight, Image as ImageIcon } from 'lucide-react';
 import { PageShell, Container } from '../../components/chrome/PageShell';
 import { OSWindow } from '../../components/ui/OSWindow';
 import { Pill } from '../../components/ui/Pill';
 import { Sticker } from '../../components/ui/Sticker';
 import { RangeField, Segmented, Toggle } from '../../components/ui/Field';
 import { SharedStage } from '../../engine/sharedStage';
+import { ViralControls } from '../../components/share/ViralControls';
 import { usePageTitle } from '../../lib/hooks';
 import { cn, downloadBlob } from '../../lib/utils';
-import { copyRemixLink, pushRemixLink, encodeRemix, decodeRemix, type RemixState } from '../../lib/shareRemix';
+import { decodeRemix, remixUrl, type RemixState } from '../../lib/shareRemix';
 import { toast } from '../../store/useToast';
 import type { LightingSettings, MotionSettings, MaterialTuning } from '../../lib/studioTypes';
 
@@ -100,13 +101,15 @@ export function Charm3DPage() {
   const [puff, setPuff] = useState(remix?.params?.puff == null ? DEFAULTS.puff : Number(remix.params.puff));
   const [depth, setDepth] = useState(remix?.params?.depth == null ? DEFAULTS.depth : Number(remix.params.depth));
   const [peahenBadge, setPeahenBadge] = useState(false);
+  const [mode, setMode] = useState<'simple' | 'pro'>('simple');
+  const [guide, setGuide] = useState<'1:1' | '9:16' | '16:9' | '4:5' | 'none'>('1:1');
   const [sceneKey, setSceneKey] = useState(0);
 
   const preset = useMemo(() => PRESETS.find((p) => p.id === presetId) ?? PRESETS[0], [presetId]);
   const tuning = useMemo<MaterialTuning>(() => ({ roughness: 0.14, metalness: 1, clearcoat: 0.6, iridescence: 0.2 }), []);
   const lighting = useMemo<LightingSettings>(() => defaultLighting(), []);
   const motion = useMemo<MotionSettings>(() => ({ type: 'pendulum', duration: 4, playing: true }), []);
-  const camera = { lens: 46, projection: 'perspective' as const, preset: 'front' as const, guide: '1:1' as const };
+  const camera = { lens: 46, projection: 'perspective' as const, preset: 'front' as const, guide: guide as any };
   const base = useMemo(() => 'charm-3d', []);
 
   const apiRef = useRef<any>(null);
@@ -180,15 +183,14 @@ export function Charm3DPage() {
     params: { puff, depth },
   };
 
-  const handleCopyLink = useCallback(async () => {
-    const ok = await copyRemixLink(remixState);
-    toast(ok ? 'Remix link copied.' : 'Clipboard blocked — copy from the address bar.', ok ? 'success' : 'error');
-  }, [remixState]);
+  const remixLink = useMemo(() => remixUrl(remixState), [remixState]);
 
-  const handleUpdateUrl = useCallback(() => {
-    pushRemixLink(remixState);
-    setSearchParams({ remix: encodeRemix(remixState) }, { replace: true });
-  }, [remixState, setSearchParams]);
+  const onSurpriseMe = useCallback(() => {
+    const random = PRESETS[Math.floor(Math.random() * PRESETS.length)];
+    setPresetId(random.id);
+    setPhoto(null);
+    setSceneKey((k) => k + 1);
+  }, []);
 
   /* ── Exports ────────────────────────────────────────────────────── */
   const handleExport = useCallback(
@@ -218,17 +220,6 @@ export function Charm3DPage() {
     },
     [apiRef, base, peahenBadge],
   );
-
-  const handleCopyPng = useCallback(async () => {
-    const api = apiRef.current;
-    if (!api) return;
-    try {
-      const ok = await api.copyPng({ peahenBadge, transparent: true });
-      toast(ok ? 'PNG copied to clipboard.' : 'Clipboard blocked.', ok ? 'success' : 'error');
-    } catch {
-      toast('Could not copy PNG.', 'error');
-    }
-  }, [apiRef, peahenBadge]);
 
   const handleImportPhoto = useCallback((file: File) => {
     const reader = new FileReader();
@@ -370,36 +361,20 @@ export function Charm3DPage() {
                 label="Peahen corner badge"
                 description="Tiny crisp pixel-peahen on exports."
               />
-              <div className="chip-row chip-row--block">
-                <button type="button" className="btn btn--primary btn--block" onClick={() => handleExport('PNG')}>
-                  <Download size={14} aria-hidden="true" /> DOWNLOAD 4K PNG
-                </button>
-                <button type="button" className="btn btn--ghost btn--block" onClick={() => handleExport('MP4')}>
-                  <Film size={14} aria-hidden="true" /> DOWNLOAD 60FPS MP4
-                </button>
-                <button type="button" className="btn btn--ghost btn--block" onClick={() => handleExport('GLB')}>
-                  <Zap size={14} aria-hidden="true" /> DOWNLOAD .GLB
-                </button>
-              </div>
-              <div className="chip-row chip-row--block" style={{ marginTop: 8 }}>
-                <button
-                  type="button"
-                  className="btn btn--ghost btn--block btn--mint"
-                  onClick={handleCopyPng}
-                >
-                  <Copy size={14} aria-hidden="true" /> COPY PNG
-                </button>
-                <button
-                  type="button"
-                  className="btn btn--mint btn--block"
-                  onClick={() => {
-                    void handleCopyLink();
-                    void handleUpdateUrl();
-                  }}
-                >
-                  <Copy size={14} aria-hidden="true" /> COPY REMIX LINK
-                </button>
-              </div>
+              <ViralControls
+                api={apiRef.current}
+                baseName={base}
+                guide={guide}
+                onSetGuide={(value) => setGuide(value as any)}
+                peahenBadge={peahenBadge}
+                onSetPeahenBadge={setPeahenBadge}
+                canExport={true}
+                onExport={handleExport}
+                remixUrl={remixLink}
+                onSurpriseMe={onSurpriseMe}
+                mode={mode}
+                onSetMode={setMode}
+              />
             </div>
           </OSWindow>
         </div>

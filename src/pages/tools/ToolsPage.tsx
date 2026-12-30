@@ -216,7 +216,7 @@ export function ToolsPage() {
               <Check size={15} aria-hidden="true" /> Every tool runs in the browser tab — your files stay on your machine.
             </li>
             <li>
-              <Check size={15} aria-hidden="true" /> One Pro plan or Lifetime Pass covers every v1.x tool when it ships.
+              <Check size={15} aria-hidden="true" /> Pro covers every new tool as it ships — or try the 7-Day Launch Pass for a sprint.
             </li>
             <li>
               <Check size={15} aria-hidden="true" /> Previews on this site are real, working demos — not screenshots.

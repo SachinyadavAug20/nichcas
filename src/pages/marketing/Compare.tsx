@@ -73,7 +73,7 @@ const ROWS: CompareRow[] = [
   },
   {
     label: 'Price to start',
-    nihcas: '$0 with one free export. Pro $12/mo, or $79 once.',
+    nihcas: '$0 with one free export. Pro $9/mo (₹299/mo), or a $15 7-day pass.',
     desktop: 'Free–$60/mo depending on the suite.',
     ai: '$10–$60/mo in credits, usually.',
     nihcasGood: true,

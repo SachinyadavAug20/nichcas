@@ -21,12 +21,12 @@ import { Pill } from '../../components/ui/Pill';
 import { Toggle } from '../../components/ui/Field';
 import { PixelPeahen } from '../../components/brand/PixelPeahen';
 import { usePageTitle } from '../../lib/hooks';
-import { useSession, type PlanId } from '../../store/useSession';
+import { effectivePlan, useSession, type PlanId } from '../../store/useSession';
 import { useStudio } from '../../store/useStudio';
 import { usePreferences, type ViewportTheme } from '../../store/usePreferences';
 import { toast } from '../../store/useToast';
 import { dbGetAll, type CustomPresetRecord } from '../../lib/db';
-import { isPaidPlan, makeOrderId, priceFor, PASS_ONCE, PRO_MONTHLY, type CurrencyCode, type PaidPlan } from '../../lib/plans';
+import { LAUNCH_PASS_DAYS, LAUNCH_PASS_USD, PRO_MONTHLY, currencyForPlan, isPaidPlan, makeOrderId, priceFor, type CurrencyCode, type PaidPlan } from '../../lib/plans';
 import { cn, downloadBlob, formatCurrency, formatDate, formatDateTime } from '../../lib/utils';
 
 /* ─────────────────────────────────────────────────────────────
@@ -47,7 +47,8 @@ const THEMES: Array<{ id: ViewportTheme; label: string; swatch: string }> = [
 
 export function SettingsPage() {
   usePageTitle('Settings');
-  const { handle, email, provider, plan, memberSince, signOut } = useSession();
+  const { handle, email, provider, plan: rawPlan, passExpiresAt, memberSince, signOut } = useSession();
+  const plan = effectivePlan(rawPlan, passExpiresAt);
   const prefs = usePreferences();
   const [handleValue, setHandleValue] = useState(handle ?? '');
   const [handleError, setHandleError] = useState<string | null>(null);
@@ -114,7 +115,7 @@ export function SettingsPage() {
                 <span>{handle ? email ?? 'Demo identity' : 'No account yet — save a handle to create one locally.'}</span>
               </div>
               <Pill tone={plan === 'free' ? 'cream' : plan === 'pro' ? 'yellow' : 'mint'}>
-                {plan === 'free' ? 'FREE' : plan === 'pro' ? 'PRO' : 'LIFETIME'}
+                {plan === 'free' ? 'FREE' : plan === 'pro' ? 'PRO' : '7-DAY PASS'}
               </Pill>
             </div>
 
@@ -261,7 +262,7 @@ export function SettingsPage() {
         <aside className="settings-col settings-col--side">
           <OSWindow title="demo-data.info" titleMeta="READ BEFORE RESETTING" tone="yellow">
             <p className="panel-note">
-              NIHCAS has no backend. Projects, exports, saved looks, your handle, plan flag, and invoices all live on this
+              This demo keeps projects, exports, saved looks, your handle, plan flag, and invoices on this
               device:
             </p>
             <ul className="settings-list">
@@ -290,13 +291,13 @@ export function SettingsPage() {
                 {plan === 'free' ? <Sparkles size={18} /> : <Crown size={18} />}
               </span>
               <div>
-                <strong>{plan === 'free' ? 'Free plan' : plan === 'pro' ? 'Pro · $12/mo' : 'Lifetime Pass · $79 once'}</strong>
+                <strong>{plan === 'free' ? 'Free plan' : plan === 'pro' ? `Pro · $${PRO_MONTHLY.USD}/mo` : `7-Day Launch Pass · $${LAUNCH_PASS_USD} once`}</strong>
                 <span>
                   {plan === 'free'
                     ? 'Whole studio, one finished export'
                     : plan === 'pro'
                       ? 'Unlimited exports, demo monthly plan'
-                      : 'Everything, forever, no renewals'}
+                      : `Unlimited everything for ${LAUNCH_PASS_DAYS} days`}
                 </span>
               </div>
             </div>
@@ -380,18 +381,19 @@ export function SettingsPage() {
    ───────────────────────────────────────────────────────────── */
 
 function planLabel(plan: PlanId): string {
-  return plan === 'free' ? 'Free' : plan === 'pro' ? 'Pro' : 'Lifetime Pass';
+  return plan === 'free' ? 'Free' : plan === 'pro' ? 'Pro' : '7-Day Launch Pass';
 }
 
 const UNLOCKS: Record<PlanId, string[]> = {
   free: ['Full studio: extrude, bevel, inflate', 'All 12 materials and 32 looks', 'AI Style Bar + diagnostics', 'One finished export on the house'],
   pro: ['Everything in Free', 'Unlimited GLB, PNG, MP4 & WebM exports', 'GLB compression pass', 'Unlimited saved looks + every v1.x tool'],
-  pass: ['Everything in Pro, forever', 'One payment, no renewals', 'Every v1.x tool as it ships', 'Lifetime demo receipts on this device'],
+  pass: ['Everything in Pro for 7 days', 'Unlimited exports until the pass expires', 'GLB compression pass', 'No renewals — expires automatically'],
 };
 
 export function BillingPage() {
   usePageTitle('Billing');
-  const { plan, handle, email, exportsUsed, invoices, cancelPlan } = useSession();
+  const { plan: rawPlan, passExpiresAt, handle, email, exportsUsed, invoices, cancelPlan } = useSession();
+  const plan = effectivePlan(rawPlan, passExpiresAt);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [savedLooks, setSavedLooks] = useState(0);
 
@@ -401,7 +403,7 @@ export function BillingPage() {
       .catch(() => setSavedLooks(0));
   }, [plan]);
 
-  const planPrice = plan === 'free' ? '$0' : plan === 'pro' ? `$${PRO_MONTHLY.USD}/mo` : `$${PASS_ONCE.USD} once`;
+  const planPrice = plan === 'free' ? '$0' : plan === 'pro' ? `$${PRO_MONTHLY.USD}/mo` : `$${LAUNCH_PASS_USD} / ${LAUNCH_PASS_DAYS} days`;
   const quotaPct = plan === 'free' ? Math.min(100, exportsUsed * 100) : 100;
 
   return (
@@ -475,7 +477,7 @@ export function BillingPage() {
                   UPGRADE TO PRO — ${PRO_MONTHLY.USD}/MO
                 </Link>
                 <Link to="/checkout/success?plan=pass&currency=USD" className="btn btn--ghost">
-                  GET LIFETIME — ${PASS_ONCE.USD} ONCE
+                  GET 7-DAY PASS — ${LAUNCH_PASS_USD}
                 </Link>
               </>
             ) : plan === 'pro' ? (
@@ -497,8 +499,8 @@ export function BillingPage() {
             {plan === 'free'
               ? 'Upgrading is simulated: checkout takes you to a demo receipt and flips the plan flag on this device.'
               : plan === 'pro'
-                ? 'Demo Pro renews never — there is no server and no card. “Cancel” simply returns you to the free plan.'
-                : 'Lifetime Pass is a one-time demo purchase stored on this device. Nothing renews.'}
+                ? 'Demo Pro never renews automatically — no card is stored. “Cancel” simply returns you to the free plan.'
+                : `7-Day Launch Pass ends ${passExpiresAt ? formatDate(passExpiresAt) : 'after seven days'}. It never renews; you return to Free automatically.`}
           </p>
         </OSWindow>
 
@@ -549,7 +551,7 @@ export function BillingPage() {
               </div>
               <div>
                 <strong>Here for the long haul?</strong>
-                <span>The $79 Lifetime Pass includes every v1.x tool at no extra cost.</span>
+                <span>The $15 7-Day Launch Pass unlocks every Pro feature for a launch sprint — no subscription.</span>
               </div>
             </div>
             <p className="billing-identity">
@@ -613,7 +615,7 @@ function receiptText(receipt: Receipt): string {
     'NIHCAS — DEMO RECEIPT (NOT A REAL PAYMENT)',
     '------------------------------------------',
     `Order:    ${receipt.orderId}`,
-    `Plan:     ${receipt.plan === 'pro' ? 'Pro (monthly)' : 'Lifetime Pass (one-time)'}`,
+    `Plan:     ${receipt.plan === 'pro' ? 'Pro (monthly)' : '7-Day Launch Pass (7 days)'}`,
     `Amount:   ${formatCurrency(receipt.amount, receipt.currency)} ${receipt.currency}`,
     `Date:     ${formatDateTime(receipt.date)}`,
     `Billed:   ${receipt.email ?? 'local demo session'}`,
@@ -628,7 +630,7 @@ export function CheckoutSuccessPage() {
   const [params] = useSearchParams();
   const planParam = params.get('plan');
   const plan: PaidPlan | null = isPaidPlan(planParam) ? planParam : null;
-  const currency: CurrencyCode = params.get('currency') === 'INR' ? 'INR' : 'USD';
+  const currency: CurrencyCode = currencyForPlan(plan ?? 'pro', params.get('currency') === 'INR' ? 'INR' : 'USD');
   const [receipt, setReceipt] = useState<Receipt | null>(null);
 
   useEffect(() => {
@@ -652,14 +654,14 @@ export function CheckoutSuccessPage() {
       if (!session.handle) session.signIn('demo');
       const amount = priceFor(plan, currency);
       const description =
-        plan === 'pro' ? `Pro plan — monthly (demo) · ${orderId}` : `Lifetime Pass — one-time (demo) · ${orderId}`;
+        plan === 'pro' ? `Pro plan — monthly (demo) · ${orderId}` : `7-Day Launch Pass — 7 days (demo) · ${orderId}`;
       session.upgrade({ plan, amount, currency, orderId, description });
       try {
         sessionStorage.setItem(`nihcas.checkout.done.${orderId}`, '1');
       } catch {
         // ignore
       }
-      toast(plan === 'pro' ? 'Demo checkout complete — Pro is active.' : 'Demo checkout complete — Lifetime Pass is active.', 'success');
+      toast(plan === 'pro' ? 'Demo checkout complete — Pro is active.' : 'Demo checkout complete — 7-Day Launch Pass is active.', 'success');
       orderId = orderId;
     }
 
@@ -707,12 +709,12 @@ export function CheckoutSuccessPage() {
             <div>
               <span className="eyebrow">ORDER COMPLETE · DEMO MODE</span>
               <h2 className="display display--lg receipt-head__title">
-                {isPro ? 'Pro is live.' : 'Lifetime Pass is yours.'}
+                {isPro ? 'Pro is live.' : '7-Day Launch Pass is live.'}
               </h2>
               <p className="receipt-head__copy">
                 {isPro
                   ? 'Unlimited GLB, 4K PNG, and 60fps MP4 exports are unlocked, along with GLB compression and unlimited saved looks.'
-                  : 'Every Pro feature, every future v1.x tool, one payment, and nothing to renew. It stays active on this device.'}
+                  : `Every Pro feature, unlimited exports, and GLB compression are unlocked for ${LAUNCH_PASS_DAYS} days. The pass expires automatically — nothing renews.`}
               </p>
             </div>
           </div>
@@ -724,14 +726,13 @@ export function CheckoutSuccessPage() {
             </div>
             <div>
               <dt>Plan</dt>
-              <dd>{isPro ? 'Pro — monthly' : 'Lifetime Pass — one-time'}</dd>
+              <dd>{isPro ? 'Pro — monthly' : `7-Day Launch Pass — ${LAUNCH_PASS_DAYS} days`}</dd>
             </div>
             <div>
               <dt>Amount</dt>
               <dd>
                 <strong>{formatCurrency(amount, currency)}</strong> {currency}
                 {currency === 'INR' && isPro && <span className="receipt-note-inline"> (${PRO_MONTHLY.USD} USD equivalent)</span>}
-                {currency === 'INR' && !isPro && <span className="receipt-note-inline"> (${PASS_ONCE.USD} USD equivalent)</span>}
               </dd>
             </div>
             <div>
@@ -759,8 +760,8 @@ export function CheckoutSuccessPage() {
           <div className="note-box note-box--yellow receipt-demo-note">
             <ShieldCheck size={16} aria-hidden="true" />
             <span>
-              <strong>This is a demo receipt.</strong> NIHCAS has no backend and no payment processor. No money moved, no card
-              details were collected, and this plan flag lives only in this browser’s localStorage.
+              <strong>This is a demo receipt.</strong> Checkout is simulated — no payment processor was contacted, no money
+              moved, and no card details were collected. In demo mode this plan flag lives only in this browser’s localStorage.
             </span>
           </div>
 
@@ -786,11 +787,11 @@ export function CheckoutSuccessPage() {
         </OSWindow>
 
         <aside className="receipt-side">
-          <OSWindow title="now-unlocked.list" titleMeta={isPro ? 'PRO FEATURES' : 'LIFETIME FEATURES'} tone="lilac">
+          <OSWindow title="now-unlocked.list" titleMeta={isPro ? 'PRO FEATURES' : '7-DAY PASS FEATURES'} tone="lilac">
             <ul className="receipt-unlocks">
               {(isPro
                 ? ['Unlimited GLB, PNG, MP4 exports', 'WebM fallback when H.264 is unavailable', 'GLB compression pass', 'Unlimited saved looks', 'Every v1.x tool as it ships']
-                : ['Everything in Pro, forever', 'No monthly renewals', 'Every v1.x tool included', 'All future looks & materials']
+                : ['Everything in Pro for 7 days', 'Unlimited GLB, PNG, MP4 exports', 'GLB compression pass', 'Unlimited saved looks']
               ).map((line) => (
                 <li key={line}>
                   <Check size={14} strokeWidth={3} aria-hidden="true" /> {line}
@@ -800,7 +801,7 @@ export function CheckoutSuccessPage() {
             <p className="panel-note">
               {isPro
                 ? 'Pro is simulated as a monthly subscription. Cancel any time from Billing — it simply flips the plan flag back.'
-                : 'Lifetime Pass never expires in this demo and never renews.'}
+                : '7-Day Launch Pass unlocks Pro for seven days and expires automatically. Nothing renews.'}
             </p>
           </OSWindow>
 

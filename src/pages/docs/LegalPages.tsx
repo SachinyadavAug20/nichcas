@@ -26,13 +26,12 @@ export function PrivacyPage() {
               <span className="hl-mint">leave this tab</span>.
             </h1>
             <p className="subhero__copy">
-              NIHCAS is a local-first demo build. There is no backend, no analytics, and no upload endpoint. This page
-              explains — in plain English — what lives on your device and what does not.
+              NIHCAS is local-first: SVGs are parsed, rendered, and exported in your browser, and artwork is never uploaded. Accounts, billing, showcase, and waitlist use a small optional backend; in demo mode they fall back to this device’s storage. This page explains — in plain English — what lives on your device and what does not.
             </p>
             <div className="legal-hero__meta">
-              <Pill tone="mint">NO BACKEND</Pill>
-              <Pill tone="cream">NO ANALYTICS</Pill>
-              <Pill tone="lilac">NO ACCOUNT SERVER</Pill>
+              <Pill tone="mint">LOCAL-FIRST RENDERING</Pill>
+              <Pill tone="cream">NO ARTWORK UPLOAD</Pill>
+              <Pill tone="lilac">OPTIONAL BACKEND</Pill>
               <span className="legal-hero__updated mono">Last updated {UPDATED}</span>
             </div>
           </div>
@@ -354,7 +353,7 @@ export function TermsPage() {
                 <li>Don’t attempt to abuse the local demo to misrepresent a real paid plan or official NIHCAS status.</li>
                 <li>Don’t use the NIHCAS name, peahen marks, or sticker artwork in a way that suggests endorsement of another product.</li>
                 <li>
-                  You may use exported files — including outputs made with demo “Pro” or “Lifetime Pass” flags — for
+                  You may use exported files — including outputs made with demo “Pro” or “7-Day Launch Pass” flags — for
                   commercial and personal work.
                 </li>
               </ul>

@@ -6,8 +6,8 @@ import { OSWindow } from '../../components/ui/OSWindow';
 import { Sticker } from '../../components/ui/Sticker';
 import { Segmented } from '../../components/ui/Field';
 import { usePageTitle } from '../../lib/hooks';
-import { PASS_ONCE, PRO_MONTHLY, type CurrencyCode } from '../../lib/plans';
-import { useSession } from '../../store/useSession';
+import { LAUNCH_PASS_DAYS, LAUNCH_PASS_USD, priceFor, type CurrencyCode } from '../../lib/plans';
+import { effectivePlan, useSession } from '../../store/useSession';
 import { cn, formatCurrency } from '../../lib/utils';
 
 interface PlanCard {
@@ -50,7 +50,7 @@ const PLANS: PlanCard[] = [
     meta: 'FOR WORKING DESIGNERS',
     tone: 'yellow',
     featured: true,
-    price: (currency) => ({ amount: formatCurrency(PRO_MONTHLY[currency], currency), per: '/ month' }),
+    price: (currency) => ({ amount: formatCurrency(priceFor('pro', currency), currency), per: '/ month' }),
     blurb: 'Remove the export cap and get first access to every new tool as it leaves the lab.',
     cta: 'GO PRO',
     to: (currency) => `/checkout/success?plan=pro&currency=${currency}`,
@@ -66,20 +66,20 @@ const PLANS: PlanCard[] = [
   },
   {
     id: 'pass',
-    name: 'Lifetime Pass',
-    meta: 'PAY ONCE · KEEP FOREVER',
+    name: '7-Day Launch Pass',
+    meta: 'ONE PAYMENT · 7 DAYS',
     tone: 'mint',
-    price: (currency) => ({ amount: formatCurrency(PASS_ONCE[currency], currency), per: 'one time' }),
-    blurb: 'For people who would rather own the tool than rent it. One payment, every v1.x feature.',
-    cta: 'GET THE PASS',
-    to: (currency) => `/checkout/success?plan=pass&currency=${currency}`,
+    price: () => ({ amount: `$${LAUNCH_PASS_USD}`, per: `for ${LAUNCH_PASS_DAYS} days` }),
+    blurb: 'Need unlimited exports for a launch week, a client sprint, or a last-minute pitch? Unlock everything in Pro for seven days — no subscription.',
+    cta: 'GET 7-DAY PASS',
+    to: () => '/checkout/success?plan=pass&currency=USD',
     features: [
-      { label: 'Everything in Pro, forever', included: true },
-      { label: 'All v1.x tools included when they ship', included: true },
-      { label: 'No renewals, no seats, no license server', included: true },
-      { label: 'Founding peahen sticker sheet (PDF)', included: true },
-      { label: 'Priority feature requests', included: true },
-      { label: 'Works offline after the first load', included: true },
+      { label: 'Everything in Pro for 7 days', included: true },
+      { label: 'Unlimited GLB, 4K PNG & 60fps MP4 exports', included: true },
+      { label: 'GLB compression pass', included: true },
+      { label: 'Unlimited saved looks & custom presets', included: true },
+      { label: 'No renewals — expires automatically after 7 days', included: true },
+      { label: 'One-time $15 charge, no card stored', included: true },
     ],
   },
 ];
@@ -103,17 +103,18 @@ const FAQ = [
   },
   {
     q: 'What is this checkout?',
-    a: 'This build is a local-first demo, so checkout is simulated: no card details are collected and nothing is charged. Upgrading flips your plan on this device and writes a demo receipt to your billing page.',
+    a: 'Checkout is still simulated in this build: no card details are collected and nothing is charged. Upgrading flips your plan on this device and writes a demo receipt to your billing page. A 7-Day Launch Pass expires automatically seven days after purchase.',
   },
   {
     q: 'Can I use exports in client work?',
-    a: 'Yes. Files you create belong to you. Pro and Lifetime Pass include an explicit commercial license; the Free plan is meant for evaluation and personal projects.',
+    a: 'Yes. Files you create belong to you. Pro and the 7-Day Launch Pass include an explicit commercial license; the Free plan is meant for evaluation and personal projects.',
   },
 ];
 
 export function PricingPage() {
   usePageTitle('Pricing');
-  const plan = useSession((state) => state.plan);
+  const { plan: rawPlan, passExpiresAt } = useSession();
+  const plan = effectivePlan(rawPlan, passExpiresAt);
   const [currency, setCurrency] = useState<CurrencyCode>('USD');
 
   return (
@@ -147,7 +148,7 @@ export function PricingPage() {
             />
             {plan !== 'free' && (
               <span className="pricing-current">
-                CURRENT PLAN: <strong>{plan === 'pro' ? 'PRO' : 'LIFETIME PASS'}</strong>
+                CURRENT PLAN: <strong>{plan === 'pro' ? 'PRO' : '7-DAY LAUNCH PASS'}</strong>
               </span>
             )}
           </div>

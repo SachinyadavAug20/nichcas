@@ -17,7 +17,7 @@ import { Pill } from '../../components/ui/Pill';
 import { OSWindow } from '../../components/ui/OSWindow';
 import { PosterArt } from '../../components/showcase/PosterArt';
 import { usePageTitle } from '../../lib/hooks';
-import { useSession, canExportWithPlan } from '../../store/useSession';
+import { useSession, canExportWithPlan, effectivePlan } from '../../store/useSession';
 import { useStudio } from '../../store/useStudio';
 import { toast } from '../../store/useToast';
 import { PRESETS, getPreset } from '../../lib/presets';
@@ -421,7 +421,8 @@ function exportFileTitle(format: ExportFormat): string {
 export function ExportsPage() {
   usePageTitle('Exports');
   const navigate = useNavigate();
-  const { plan, exportsUsed } = useSession();
+  const { plan: rawPlan, passExpiresAt, exportsUsed } = useSession();
+  const plan = effectivePlan(rawPlan, passExpiresAt);
   const [exports, setExports] = useState<ExportRecord[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -447,7 +448,7 @@ export function ExportsPage() {
     studio.setProjectName(record.projectName);
     studio.setProjectId(null);
     const session = useSession.getState();
-    if (!canExportWithPlan(session.plan, session.exportsUsed)) {
+    if (!canExportWithPlan(session.plan, session.exportsUsed, session.passExpiresAt)) {
       navigate('/studio?modal=paywall');
     } else {
       navigate('/studio?modal=export');
@@ -472,7 +473,7 @@ export function ExportsPage() {
       }
     >
       <div className="export-top">
-        <OSWindow title="quota.meter" titleMeta={plan === 'free' ? 'FREE PLAN' : plan === 'pro' ? 'PRO PLAN' : 'LIFETIME PASS'} tone="yellow" className="export-quota">
+        <OSWindow title="quota.meter" titleMeta={plan === 'free' ? 'FREE PLAN' : plan === 'pro' ? 'PRO PLAN' : '7-DAY PASS'} tone="yellow" className="export-quota">
           <div className="quota-meter__head">
             <span className="quota-meter__label">Exports used{plan === 'free' ? ' this plan' : ''}</span>
             <span className="quota-meter__value">
@@ -486,7 +487,7 @@ export function ExportsPage() {
               </div>
               <p className="panel-note">
                 {exportsUsed >= 1
-                  ? 'Your free export is used. Pro and Lifetime unlock unlimited GLB, PNG, and MP4 exports.'
+                  ? 'Your free export is used. Pro and the 7-Day Launch Pass unlock unlimited GLB, PNG, and MP4 exports.'
                   : 'One finished file is on the house. The whole studio is yours to explore before you spend it.'}
               </p>
               <Link to="/pricing" className="btn btn--primary btn--sm">
@@ -501,7 +502,7 @@ export function ExportsPage() {
               <p className="panel-note">
                 {plan === 'pro'
                   ? 'Pro is active on this device. Export as many GLB, 4K PNG, and 60fps MP4 loops as you like.'
-                  : 'Lifetime Pass is active on this device. Every format, every v1.x tool, no renewals.'}
+                  : '7-Day Launch Pass is active on this device. Unlimited exports in every format until it expires.'}
               </p>
               <Link to="/settings/billing" className="btn btn--ghost btn--sm">
                 MANAGE BILLING

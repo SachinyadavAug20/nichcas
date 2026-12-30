@@ -63,7 +63,7 @@ const FAQS = [
   },
   {
     q: 'What happens after my one free export?',
-    a: 'Everything in the studio keeps working — only the Export button opens the upgrade sheet. Pro and Lifetime lift the cap immediately on this device.',
+    a: 'Everything in the studio keeps working — only the Export button opens the upgrade sheet. Pro and the 7-Day Launch Pass lift the cap immediately on this device.',
   },
   {
     q: 'Why does a complex SVG look slow?',
@@ -469,8 +469,8 @@ export function DocsPage() {
               <div className="note-box note-box--yellow">
                 <Info size={15} aria-hidden="true" />
                 <span>
-                  Free includes one finished export. After that, Export opens the upgrade sheet; Pro and Lifetime remove
-                  the cap instantly on this device. Exports are logged in <Link to="/projects/exports" className="link-inline">Exports</Link>.
+                  Free includes one finished export. After that, Export opens the upgrade sheet; Pro ($9/mo) and the $15
+                  7-Day Launch Pass remove the cap instantly on this device. Exports are logged in <Link to="/projects/exports" className="link-inline">Exports</Link>.
                 </span>
               </div>
             </section>

@@ -11,7 +11,7 @@ const PRINCIPLES = [
   {
     n: '01',
     title: 'Local by default',
-    copy: 'Your SVG is parsed in the tab, your frames render on your GPU, and your library lives in this browser. There is no upload button because there is no server to upload to.',
+    copy: 'Your SVG is parsed in the tab, your frames render on your GPU, and your library lives in this browser. Artwork never leaves your device.',
   },
   {
     n: '02',
@@ -71,7 +71,7 @@ export function AboutPage() {
               <p>
                 Everything you see in the studio runs on open web technology: Three.js for rendering, WebCodecs and
                 Mediabunny for video, glTF-Transform for lean model files, and IndexedDB for a library that belongs to
-                you. No accounts are required to start, no artwork is uploaded, and no server bills are hiding in your
+                you. No account is required to start, artwork is never uploaded, and no server bills are hiding in your
                 exports.
               </p>
               <p>

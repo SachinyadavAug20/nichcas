@@ -45,7 +45,8 @@ import {
   type ExportOptions,
 } from '../../components/studio/modals';
 import { useStudio } from '../../store/useStudio';
-import { canExportWithPlan, useSession } from '../../store/useSession';
+import { canExportWithPlan, effectivePlan, useSession } from '../../store/useSession';
+import { api, MOCK_AUTH, getApiToken } from '../../lib/api';
 import { usePreferences } from '../../store/usePreferences';
 import { toast } from '../../store/useToast';
 import { usePageTitle } from '../../lib/hooks';
@@ -142,7 +143,8 @@ export default function StudioPage() {
   const repairWinding = useStudio((state) => state.repairWinding);
   const activeTool = useStudio((state) => state.activeTool);
 
-  const { plan, exportsUsed, recordExport } = useSession();
+  const { plan: rawPlan, passExpiresAt, exportsUsed, recordExport } = useSession();
+  const plan = effectivePlan(rawPlan, passExpiresAt);
   const viewportTheme = usePreferences((state) => state.viewportTheme);
 
   /* ── URL state (panel + modal) ─────────────────────────────────────────── */
@@ -335,9 +337,28 @@ export default function StudioPage() {
   const predictedFileName =
     exportOptions.format === 'GLB' ? `${base}.glb` : exportOptions.format === 'PNG' ? `${base}_4k.png` : `${base}_loop.mp4`;
 
-  const requestExport = useCallback(() => {
+  const requestExport = useCallback(async () => {
     const session = useSession.getState();
-    if (!canExportWithPlan(session.plan, session.exportsUsed)) {
+
+    // Backend-enforced export gate when a real backend is configured. Falls
+    // back to the local gate if the backend is unreachable or no token exists,
+    // so the studio keeps working offline and during outages.
+    if (!MOCK_AUTH) {
+      const token = getApiToken();
+      if (token) {
+        try {
+          const authorized = await api.authorizeExport(token, exportOptions.format);
+          if (!authorized.authorized) {
+            updateUi({ modal: 'paywall' });
+            return;
+          }
+        } catch {
+          // fall through to the local gate below
+        }
+      }
+    }
+
+    if (!canExportWithPlan(session.plan, session.exportsUsed, session.passExpiresAt)) {
       updateUi({ modal: 'paywall' });
       return;
     }
@@ -808,7 +829,7 @@ export default function StudioPage() {
                 ? `${Math.max(0, 1 - exportsUsed)}/1 free exports left`
                 : plan === 'pro'
                   ? 'PRO · UNLIMITED EXPORTS'
-                  : 'LIFETIME PASS'}
+                  : '7-DAY PASS ACTIVE'}
             </span>
             <button
               type="button"

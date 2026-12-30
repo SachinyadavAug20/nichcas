@@ -458,7 +458,7 @@ export function HomePage() {
                 <h2 className="display display--lg">Start free. Upgrade when the renders get serious.</h2>
                 <p className="lead">
                   The studio is fully usable for free with one export on the house. Go Pro for unlimited exports and every
-                  look, or grab the Lifetime Pass and never think about it again.
+                  look, or grab the 7-Day Launch Pass for a launch-week sprint.
                 </p>
                 <div className="teaser__actions">
                   <Link to="/pricing" className="btn btn--primary">
@@ -479,13 +479,13 @@ export function HomePage() {
                 <li>
                   <span className="teaser__plan teaser__plan--pro">PRO</span>
                   <span>
-                    <strong>$12/mo</strong> — unlimited exports, all 32 looks
+                    <strong>$9/mo</strong> — unlimited exports, all 32 looks
                   </span>
                 </li>
                 <li>
                   <span className="teaser__plan teaser__plan--pass">PASS</span>
                   <span>
-                    <strong>$79 once</strong> — everything, forever, no renewals
+                    <strong>$15 / 7 days</strong> — unlimited exports, every tool
                   </span>
                 </li>
               </ul>

@@ -25,7 +25,7 @@ import type { ExportFormat } from '../../lib/db';
 import type { SvgDiagnostics } from '../../lib/svg';
 import type { MotionSettings } from '../../lib/studioTypes';
 import type { PlanId } from '../../store/useSession';
-import { PASS_ONCE, PRO_MONTHLY } from '../../lib/plans';
+import { LAUNCH_PASS_DAYS, LAUNCH_PASS_USD, PRO_MONTHLY } from '../../lib/plans';
 
 /* ─────────────────────────────────────────────────────────────
    Export job types
@@ -401,30 +401,30 @@ export function PaywallModal({ open, onClose, plan, exportsUsed }: PaywallModalP
               </li>
             </ul>
             <Link to="/checkout/success?plan=pro&currency=USD" className="btn btn--primary btn--block" onClick={onClose}>
-              GO PRO — $12/MO <ArrowRight size={14} aria-hidden="true" />
+              GO PRO — ${PRO_MONTHLY.USD}/MO <ArrowRight size={14} aria-hidden="true" />
             </Link>
           </div>
           <div className="paywall-card paywall-card--pass">
             <div className="paywall-card__head">
-              <span className="paywall-card__name">LIFETIME PASS</span>
-              <Pill tone="mint">PAY ONCE</Pill>
+              <span className="paywall-card__name">7-DAY LAUNCH PASS</span>
+              <Pill tone="mint">ONE PAYMENT</Pill>
             </div>
             <div className="paywall-card__price">
-              ${PASS_ONCE.USD}<small>once</small>
+              ${LAUNCH_PASS_USD}<small>for {LAUNCH_PASS_DAYS} days</small>
             </div>
             <ul>
               <li>
-                <Check size={13} strokeWidth={3} aria-hidden="true" /> Everything in Pro, forever
+                <Check size={13} strokeWidth={3} aria-hidden="true" /> Everything in Pro for {LAUNCH_PASS_DAYS} days
               </li>
               <li>
-                <Check size={13} strokeWidth={3} aria-hidden="true" /> Every v1.x tool as it ships
+                <Check size={13} strokeWidth={3} aria-hidden="true" /> Unlimited GLB, PNG &amp; MP4 exports
               </li>
               <li>
-                <Check size={13} strokeWidth={3} aria-hidden="true" /> No renewals, no subscriptions
+                <Check size={13} strokeWidth={3} aria-hidden="true" /> No renewals — expires automatically
               </li>
             </ul>
             <Link to="/checkout/success?plan=pass&currency=USD" className="btn btn--mint btn--block" onClick={onClose}>
-              GET THE PASS — $79 <ArrowRight size={14} aria-hidden="true" />
+              GET 7-DAY PASS — ${LAUNCH_PASS_USD} <ArrowRight size={14} aria-hidden="true" />
             </Link>
           </div>
         </div>

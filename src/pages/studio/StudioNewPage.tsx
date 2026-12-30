@@ -75,7 +75,7 @@ export default function StudioNewPage() {
             </h1>
             <p className="subhero__copy">
               Drop your own artwork, pick a starter shape, or reopen something from this device. Files never leave your
-              browser — there is no upload button because there is no server.
+              browser — artwork never leaves your device.
             </p>
           </div>
           <Sticker tone="yellow" rotate={5} className="studio-new__sticker">

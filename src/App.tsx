@@ -25,6 +25,9 @@ import { KineticTypePage } from './pages/tools/KineticTypePage';
 import { PixelForgePage } from './pages/tools/PixelForgePage';
 import { TextureLabPage } from './pages/tools/TextureLabPage';
 import { PaletteLabPage } from './pages/tools/PaletteLabPage';
+import { Text3DPage } from './pages/tools/Text3DPage';
+import { HoloCardPage } from './pages/tools/HoloCardPage';
+import { Doodle3DPage } from './pages/tools/Doodle3DPage';
 import DesktopPage from './pages/tools/DesktopPage';
 import { ShowcasePage, ShowcaseDetailPage, CreatorPage } from './pages/community/ShowcasePages';
 import PresetsPage from './pages/community/PresetsPage';
@@ -105,6 +108,9 @@ export function App() {
           <Route path="/tools/pixel-forge" element={<PixelForgePage />} />
           <Route path="/tools/texture-lab" element={<TextureLabPage />} />
           <Route path="/tools/palette-lab" element={<PaletteLabPage />} />
+          <Route path="/tools/3d-text" element={<Text3DPage />} />
+          <Route path="/tools/holo-card" element={<HoloCardPage />} />
+          <Route path="/tools/doodle-3d" element={<Doodle3DPage />} />
           <Route path="/desktop" element={<DesktopPage />} />
 
           <Route path="/showcase" element={<ShowcasePage />} />

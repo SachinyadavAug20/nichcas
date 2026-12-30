@@ -2659,3 +2659,142 @@ a.chip:active {
 .prose tr:last-child td {
   border-bottom: 0;
 }
+
+/* ─────────────────────────────────────────────────────────────
+   Viral 3D tool playgrounds (tools 09-14)
+   ───────────────────────────────────────────────────────────── */
+
+.tool-playground {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 22px;
+  align-items: start;
+}
+
+.tool-stage {
+  min-height: 640px;
+}
+
+.tool-controls {
+  min-height: 640px;
+  display: flex;
+  flex-direction: column;
+}
+
+.stage-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 560px;
+  background: radial-gradient(120% 90% at 50% 16%, #4d2c8f 0%, #2b1552 42%, #1a0d2e 78%, #11071f 100%);
+}
+
+.panel-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.panel-section--actions {
+  margin-bottom: 0;
+  border-top: 2px solid var(--ink-black);
+  padding-top: 12px;
+  gap: 10px;
+}
+
+.panel-section__title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  margin-bottom: 2px;
+}
+
+.panel-section__title small {
+  font-size: 9px;
+  font-weight: 500;
+  opacity: 0.6;
+  margin-left: 2px;
+}
+
+.panel-note {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.chip-row--block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chip-row--block .btn {
+  width: 100%;
+}
+
+.input--mono {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.remix-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: var(--cta-yellow);
+  border: 2px solid var(--ink-black);
+  box-shadow: 3px 3px 0 var(--ink-black);
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.remix-banner__dot {
+  font-size: 14px;
+}
+
+.remix-banner__clear {
+  background: var(--window-cream);
+  border: 1.5px solid var(--ink-black);
+  color: var(--ink-black);
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 3px;
+  box-shadow: 2px 2px 0 var(--ink-black);
+  cursor: pointer;
+}
+
+.tool-hero__sticker {
+  position: absolute;
+  top: 22px;
+  right: 18px;
+  z-index: 4;
+}
+
+/* Responsive: stack playground on narrow screens */
+@media (max-width: 900px) {
+  .tool-playground {
+    grid-template-columns: 1fr;
+  }
+  .tool-stage,
+  .tool-controls {
+    min-height: 420px;
+  }
+  .stage-wrap {
+    min-height: 400px;
+  }
+}

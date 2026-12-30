@@ -31,6 +31,8 @@ export interface SharedStageProps {
   motion?: MotionSettings;
   camera?: CameraSettings;
   guide?: AspectGuide;
+  /** Rotate the content 180° around Y (front/back flip). */
+  flip?: boolean;
   baseName?: string;
   onReady?: (api: SharedStageApi) => void;
   className?: string;
@@ -183,6 +185,7 @@ export function SharedStage({
   motion = { type: 'spin', duration: 6, playing: true },
   camera = { lens: 42, projection: 'perspective' as const, preset: 'hero' as const, guide: 'none' as const },
   guide = 'none',
+  flip = false,
   baseName = 'nihcas',
   onReady,
   className,
@@ -193,8 +196,8 @@ export function SharedStage({
   const rafRef = useRef<number | null>(null);
   const buildRef = useRef(build);
   buildRef.current = build;
-  const propsRef = useRef({ materialId, tuning, lighting, motion, camera, guide, baseName });
-  propsRef.current = { materialId, tuning, lighting, motion, camera, guide, baseName };
+  const propsRef = useRef({ materialId, tuning, lighting, motion, camera, guide, baseName, flip: false });
+  propsRef.current = { materialId, tuning, lighting, motion, camera, guide, baseName, flip };
 
   // ── Scene lifecycle: rebuilt whenever sceneKey changes ───────────────
   useEffect(() => {
@@ -421,6 +424,7 @@ export function SharedStage({
         default:
           break;
       }
+      if (propsRef.current.flip) motionGroup.rotation.y += Math.PI;
     }
 
     function renderOnce(now: number, advance: boolean) {
@@ -715,7 +719,7 @@ export function SharedStage({
   // Non-geometry prop changes just flag a redraw.
   useEffect(() => {
     apiRef.current?.redraw();
-  }, [materialId, tuning, lighting, motion, camera, guide]);
+  }, [materialId, tuning, lighting, motion, camera, guide, flip]);
 
   const css = guideCss(guide);
   return (

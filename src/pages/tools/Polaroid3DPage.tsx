@@ -5,7 +5,7 @@ import { ArrowRight } from 'lucide-react';
 import { PageShell, Container } from '../../components/chrome/PageShell';
 import { OSWindow } from '../../components/ui/OSWindow';
 import { Sticker } from '../../components/ui/Sticker';
-import { RangeField, Segmented, Toggle, FieldShell } from '../../components/ui/Field';
+import { Segmented, Toggle, FieldShell } from '../../components/ui/Field';
 import { SharedStage } from '../../engine/sharedStage';
 import { buildPolaroidStack, STARTER_PHOTOS } from '../../engine/polaroidBuilder';
 import { ViralControls } from '../../components/share/ViralControls';

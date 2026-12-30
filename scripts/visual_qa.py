@@ -191,8 +191,17 @@ class QA:
     def screenshot(self, name: str, full_page: bool = True) -> Path:
         assert self.page
         path = SCREENS / f"{name}.png"
-        self.page.screenshot(path=str(path), full_page=full_page)
-        return path
+        last_err = None
+        for attempt in range(3):
+            try:
+                self.page.screenshot(path=str(path), full_page=full_page)
+                return path
+            except Exception as err:
+                last_err = err
+                # Headless browsers sometimes fail while waiting for fonts;
+                # give the page a moment and retry once.
+                self.page.wait_for_timeout(600)
+        raise last_err
 
     def eval_js(self, script: str) -> Any:
         assert self.page

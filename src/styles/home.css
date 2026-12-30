@@ -1126,3 +1126,109 @@
   border-radius: 999px;
   transform: rotate(3deg);
 }
+
+/* ─────────────────────────────────────────────────────────────
+   Quick play bar (homepage instant starters)
+   ───────────────────────────────────────────────────────────── */
+
+.quickplay {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 10px;
+}
+
+.quickplay__card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 14px 16px;
+  background: var(--window-cream);
+  border: 2px solid var(--ink-black);
+  border-radius: 6px;
+  box-shadow: 4px 4px 0 var(--ink-black);
+  text-decoration: none;
+  color: inherit;
+  transition: transform 140ms var(--ease-snap), box-shadow 140ms var(--ease-snap);
+  overflow: hidden;
+}
+
+.quickplay__card:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 7px 7px 0 var(--ink-black);
+}
+
+.quickplay__art {
+  position: relative;
+  width: 88px;
+  height: 88px;
+  border: 2px solid var(--ink-black);
+  border-radius: 6px;
+  box-shadow: 3px 3px 0 var(--ink-black);
+  background: var(--canvas-lilac);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.quickplay__glyph {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  box-shadow: 2px 2px 0 var(--ink-black);
+  transform: rotate(-6deg);
+}
+
+.quickplay__glyph--pink {
+  background: radial-gradient(circle at 35% 30%, #fff 0 8%, #ff7eb6 35%, #ff8fc4 65%, #7a3cff 100%);
+}
+
+.quickplay__glyph--mint {
+  background: radial-gradient(circle at 35% 30%, #fff 0 8%, #7bf1a8 35%, #18b765 65%, #0b4a8f 100%);
+}
+
+.quickplay__glyph--yellow {
+  background: radial-gradient(circle at 35% 30%, #fff 0 8%, #ffe500 35%, #d9be00 65%, #6d3c0a 100%);
+}
+
+.quickplay__body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+}
+
+.quickplay__n {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.quickplay__title {
+  font-family: var(--font-display);
+  font-size: 17px;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  margin: 0;
+}
+
+.quickplay__copy {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+  margin: 0;
+  max-width: 130px;
+}
+
+@media (max-width: 768px) {
+  .quickplay {
+    grid-template-columns: 1fr;
+  }
+}

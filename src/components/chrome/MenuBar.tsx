@@ -4,15 +4,35 @@ import {
   Box,
   ChevronDown,
   Film,
+  Image as ImageIcon,
   Menu,
   Palette,
   Sparkles,
+  Type,
+  Zap,
   X,
 } from 'lucide-react';
 import { BrandLogo } from '../brand/BrandLogo';
 import { Pill } from '../ui/Pill';
 import { useSession } from '../../store/useSession';
 import { cn } from '../../lib/utils';
+
+const TOOL_ICONS: Record<string, typeof Box> = {
+  '/tools/svg-to-3d': Box,
+  '/tools/shader-lab': Sparkles,
+  '/tools/dither-lab': Film,
+  '/tools/mockup-stage': ImageIcon,
+  '/tools/kinetic-type': Type,
+  '/tools/pixel-forge': Zap,
+  '/tools/texture-lab': Palette,
+  '/tools/palette-lab': Sparkles,
+  '/tools/3d-text': Type,
+  '/tools/holo-card': ImageIcon,
+  '/tools/doodle-3d': Zap,
+  '/tools/3d-coin': Box,
+  '/tools/3d-disc': Film,
+  '/tools/3d-charm': Palette,
+};
 
 const TOOL_LINKS = [
   { to: '/tools/svg-to-3d', title: 'SVG → 3D', note: 'LIVE · Tool 01', live: true },
@@ -23,6 +43,12 @@ const TOOL_LINKS = [
   { to: '/tools/pixel-forge', title: 'Pixel Forge', note: 'LIVE · Tool 06', live: true },
   { to: '/tools/texture-lab', title: 'Texture Lab', note: 'LIVE · Tool 07', live: true },
   { to: '/tools/palette-lab', title: 'Palette Lab', note: 'LIVE · Tool 08', live: true },
+  { to: '/tools/3d-text', title: '3D Balloon Text', note: 'LIVE · Tool 09', live: true },
+  { to: '/tools/holo-card', title: '3D Holo Card', note: 'LIVE · Tool 10', live: true },
+  { to: '/tools/doodle-3d', title: 'Doodle → 3D', note: 'LIVE · Tool 11', live: true },
+  { to: '/tools/3d-coin', title: '3D Spinning Coin', note: 'LIVE · Tool 12', live: true },
+  { to: '/tools/3d-disc', title: '3D Vinyl & CD', note: 'LIVE · Tool 13', live: true },
+  { to: '/tools/3d-charm', title: '3D Puffy Keychain', note: 'LIVE · Tool 14', live: true },
 ];
 
 export function MenuBar() {
@@ -90,10 +116,10 @@ export function MenuBar() {
               <div className="tools-menu" role="menu" aria-label="NIHCAS tools">
                 <div className="tools-menu__head">
                   <span>THE SUITE</span>
-                  <span className="tools-menu__count">04 TOOLS</span>
+                  <span className="tools-menu__count">{TOOL_LINKS.length} TOOLS</span>
                 </div>
-                {TOOL_LINKS.map((tool, index) => {
-                  const Icon = [Box, Sparkles, Film, Palette][index];
+                {TOOL_LINKS.map((tool) => {
+                  const Icon = TOOL_ICONS[tool.to] ?? Box;
                   return (
                     <Link key={tool.to} to={tool.to} className="tools-menu__item" role="menuitem">
                       <span className={cn('tools-menu__icon', tool.live && 'tools-menu__icon--live')}>

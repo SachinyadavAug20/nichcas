@@ -26,6 +26,7 @@ import { getPreset } from '../lib/presets';
 import { BOLT_SVG, PEAHEN_SVG } from '../lib/sampleSvgs';
 import { SHOWCASE_ITEMS } from '../lib/showcase';
 import { DEFAULT_CAMERA } from '../lib/studioTypes';
+import { cn } from '../lib/utils';
 
 const TICKER = [
   'SVG → 3D',
@@ -74,6 +75,51 @@ const BENTO_EXPORTS = [
   { icon: Box, name: 'web.glb', note: 'Game-ready glTF binary. Optional dedupe, weld & quantize pass.', size: '~480 KB' },
   { icon: ImageIcon, name: 'hero_4k.png', note: '3840 × 3840, 16-bit-clean edges, transparent background.', size: '~2.4 MB' },
   { icon: Film, name: 'loop_60fps.mp4', note: '1080 × 1080, H.264, every frame seeked to an exact timestamp.', size: '~6.1 MB' },
+];
+
+const QUICK_PLAY = [
+  {
+    n: '01',
+    to: '/tools/3d-text',
+    tone: 'pink' as const,
+    title: 'Type Your Name in 3D',
+    copy: 'Any word becomes puffed 3D typography. Pick a vibe, export a 4K PNG or 60fps MP4.',
+  },
+  {
+    n: '02',
+    to: '/tools/doodle-3d',
+    tone: 'mint' as const,
+    title: 'Draw a 3D Doodle',
+    copy: 'Sketch on the pad and inflate it into a glossy balloon or clay form.',
+  },
+  {
+    n: '03',
+    to: '/tools/holo-card',
+    tone: 'yellow' as const,
+    title: 'Make a Holo Card',
+    copy: 'Drop a photo, add your name and stats, and flip a foil trading card.',
+  },
+  {
+    n: '04',
+    to: '/tools/3d-coin',
+    tone: 'yellow' as const,
+    title: 'Mint a 3D Coin',
+    copy: 'Add curved rim text and watch your medal spin 360° on a reeded edge.',
+  },
+  {
+    n: '05',
+    to: '/tools/3d-disc',
+    tone: 'pink' as const,
+    title: 'Spin a 3D Vinyl',
+    copy: 'Drop a cover and toggle between a grooved vinyl and an iridescent CD.',
+  },
+  {
+    n: '06',
+    to: '/tools/3d-charm',
+    tone: 'mint' as const,
+    title: 'Make a 3D Keychain',
+    copy: 'Wrap an icon in a puffy acrylic charm with a jump ring and clasp.',
+  },
 ];
 
 export function HomePage() {
@@ -189,6 +235,36 @@ export function HomePage() {
                 </div>
               </OSWindow>
             </div>
+          </div>
+        </Container>
+      </section>
+
+      {/* ── Quick Play Bar ───────────────────────────────────── */}
+      <section className="section section--flush-top">
+        <Container>
+          <div className="section-head">
+            <div className="section-head__copy">
+              <span className="eyebrow">TRY IN 3 SECONDS</span>
+              <h2 className="section-head__title">No SVG? No problem.</h2>
+              <p className="section-head__desc">
+                Pick a starter, tweak it, and export — each one opens with a jaw-dropping 3D scene already rendered.
+              </p>
+            </div>
+          </div>
+          <div className="quickplay">
+            {QUICK_PLAY.map((item) => (
+              <Link key={item.to} to={item.to} className="quickplay__card">
+                <div className="quickplay__art" aria-hidden="true">
+                  <div className={cn('quickplay__glyph', `quickplay__glyph--${item.tone}`)} />
+                </div>
+                <div className="quickplay__body">
+                  <span className="quickplay__n">{item.n}</span>
+                  <h3 className="quickplay__title">{item.title}</h3>
+                  <p className="quickplay__copy">{item.copy}</p>
+                </div>
+                <ArrowRight size={14} aria-hidden="true" />
+              </Link>
+            ))}
           </div>
         </Container>
       </section>

@@ -2262,6 +2262,28 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.folio-grid--four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.folio-card__badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-black);
+  background: var(--cta-yellow);
+  border: 1.5px solid var(--ink-black);
+  padding: 2px 7px;
+  border-radius: 3px;
+  box-shadow: 2px 2px 0 var(--ink-black);
+  z-index: 2;
+}
+
 .folio-card {
   position: relative;
   display: flex;
@@ -3313,6 +3335,7 @@
 
 @media (max-width: 1020px) {
   .folio-grid,
+  .folio-grid--four,
   .preset-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -3364,6 +3387,7 @@
 @media (max-width: 720px) {
   .folio-grid,
   .folio-grid--three,
+  .folio-grid--four,
   .preset-grid {
     grid-template-columns: minmax(0, 1fr);
   }

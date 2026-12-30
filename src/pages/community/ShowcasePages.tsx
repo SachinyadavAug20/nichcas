@@ -48,6 +48,50 @@ import { cn, copyText, encodeLook, safeRedirect } from '../../lib/utils';
 
 type SortKey = 'featured' | 'liked' | 'remixed' | 'newest';
 
+interface CreatorTool {
+  slug: string;
+  to: string;
+  title: string;
+  tagline: string;
+  badge: string;
+  tags: ShowcaseTag[];
+}
+
+const CREATOR_TOOLS: CreatorTool[] = [
+  {
+    slug: 'holo-card',
+    to: '/tools/holo-card',
+    title: '3D Holo Card',
+    tagline: 'Drop a photo, add a name, and mint an iridescent foil trading card.',
+    badge: 'NEW',
+    tags: ['REELS'],
+  },
+  {
+    slug: 'gold-coin',
+    to: '/tools/3d-coin',
+    title: '3D Spinning Coin',
+    tagline: 'Curved rim text, a photo emblem, and a 360° turntable.',
+    badge: 'NEW',
+    tags: ['CHROME'],
+  },
+  {
+    slug: 'balloon-text',
+    to: '/tools/3d-text',
+    title: '3D Balloon Text',
+    tagline: 'Type any word and puff it into glossy 3D typography.',
+    badge: 'NEW',
+    tags: ['REELS'],
+  },
+  {
+    slug: 'vinyl-cd',
+    to: '/tools/3d-disc',
+    title: '3D Vinyl & CD',
+    tagline: 'Spin a grooved vinyl record or an iridescent Y2K jewel case.',
+    badge: 'NEW',
+    tags: ['CHROME'],
+  },
+];
+
 const SORTS: Array<{ id: SortKey; label: string }> = [
   { id: 'featured', label: 'Featured' },
   { id: 'liked', label: 'Most liked' },
@@ -126,6 +170,48 @@ export function ShowcasePage() {
             {SHOWCASE_ITEMS.length} WORKS · 0 UPLOADS TO A SERVER
           </Sticker>
         </header>
+
+        <section aria-labelledby="creators-title">
+          <div className="section-head">
+            <div>
+              <span className="eyebrow">VIRAL CREATORS</span>
+              <h2 id="creators-title" className="section-head__title">
+                Open any creator in one click
+              </h2>
+              <p className="section-head__desc">
+                Each opens a live 3D scene pre-loaded and ready to remix. Copy the remix link from inside the tool and
+                share it anywhere.
+              </p>
+            </div>
+          </div>
+          <div className="folio-grid folio-grid--four">
+            {CREATOR_TOOLS.map((item) => (
+              <article key={item.slug} className="folio-card">
+                <Link to={item.to} className="folio-card__art" aria-label={`Open ${item.title}`}>
+                  <div className="folio-card__badge">{item.badge}</div>
+                  <span className="folio-card__tags">
+                    {item.tags.map((entry) => (
+                      <Pill key={entry} tone={entry === 'REELS' ? 'yellow' : entry === 'ACID' ? 'mint' : entry === 'GLASS' ? 'lilac' : 'pink'}>
+                        {entry}
+                      </Pill>
+                    ))}
+                  </span>
+                </Link>
+                <div className="folio-card__body">
+                  <div className="folio-card__head">
+                    <h2 className="folio-card__title">
+                      <Link to={item.to}>{item.title}</Link>
+                    </h2>
+                    <span className="folio-card__remixes">
+                      <ArrowRight size={13} aria-hidden="true" /> OPEN CREATOR
+                    </span>
+                  </div>
+                  <p className="folio-card__tagline">{item.tagline}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
 
         <div className="filter-bar">
           <div className="chip-row" role="group" aria-label="Filter by tag">

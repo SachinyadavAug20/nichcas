@@ -34,6 +34,12 @@ const DESK_ICONS: Array<{ id: string; label: string; icon: PixelIconKind; to?: s
   { id: 'pixel', label: 'Pixel Forge', icon: 'monitor', to: '/tools/pixel-forge' },
   { id: 'texture', label: 'Texture Lab', icon: 'file', to: '/tools/texture-lab' },
   { id: 'palette', label: 'Palette Lab', icon: 'sparkle', to: '/tools/palette-lab' },
+  { id: 'text3d', label: '3D Balloon Text', icon: 'sparkle', to: '/tools/3d-text' },
+  { id: 'holo', label: '3D Holo Card', icon: 'monitor', to: '/tools/holo-card' },
+  { id: 'doodle', label: 'Doodle → 3D', icon: 'file', to: '/tools/doodle-3d' },
+  { id: 'coin', label: '3D Spinning Coin', icon: 'monitor', to: '/tools/3d-coin' },
+  { id: 'vinyl', label: '3D Vinyl & CD', icon: 'sparkle', to: '/tools/3d-disc' },
+  { id: 'charm', label: '3D Puffy Keychain', icon: 'monitor', to: '/tools/3d-charm' },
   { id: 'projects', label: 'Projects', icon: 'folder', window: 'projects' },
   { id: 'showcase', label: 'Showcase', icon: 'sparkle', to: '/showcase' },
 ];
@@ -306,6 +312,24 @@ export default function DesktopPage() {
                     </li>
                     <li>
                       <strong>Palette Lab</strong> mixes WCAG-safe tokens.
+                    </li>
+                    <li>
+                      <strong>3D Balloon Text</strong> puffs any word into 3D typography.
+                    </li>
+                    <li>
+                      <strong>3D Holo Card</strong> mints an iridescent foil trading card.
+                    </li>
+                    <li>
+                      <strong>Doodle → 3D</strong> inflates your sketch into a pillow-soft form.
+                    </li>
+                    <li>
+                      <strong>3D Spinning Coin</strong> mints a reeded-edge medal.
+                    </li>
+                    <li>
+                      <strong>3D Vinyl & CD</strong> spins a record or iridescent CD case.
+                    </li>
+                    <li>
+                      <strong>3D Puffy Keychain</strong> wraps an icon in glossy acrylic.
                     </li>
                     <li>
                       <strong>Projects</strong> opens drafts saved on this device.

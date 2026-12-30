@@ -1,18 +1,26 @@
 :root {
-  /* Core palette */
-  --canvas-lilac: #e6dcfa;
-  --mint-bar: #7bf1a8;
+  /* Core palette — canonical spec tokens */
+  --bg-lilac: #e6dcfa;
+  --mint-header: #7bf1a8;
+  --surface-cream: #f9f8f4;
+  --stage-violet: #1a0d2e;
+  --cta-yellow: #ffe500;
+  --accent-bubblegum: #ff7eb6;
+  --ink: #000000;
+
+  /* Long-standing aliases kept so existing components stay on-palette */
+  --canvas-lilac: var(--bg-lilac);
+  --mint-bar: var(--mint-header);
+  --window-cream: var(--surface-cream);
+  --ink-black: var(--ink);
+
+  /* Extended palette */
   --mint-deep: #3bd67c;
   --mint-pale: #d9fbe5;
-  --window-cream: #f9f8f4;
   --paper: #fffef9;
-  --stage-violet: #1a0d2e;
   --stage-violet-2: #2d1750;
-  --cta-yellow: #ffe500;
   --cta-yellow-soft: #fff7b8;
-  --accent-bubblegum: #ff7eb6;
   --accent-bubblegum-soft: #ffd6e9;
-  --ink-black: #000000;
   --ink-soft: #2a2035;
   --muted: #5f5670;
   --muted-light: #8c83a0;
@@ -25,14 +33,14 @@
   /* Type */
   --font-display: 'Archivo Black', 'Arial Black', Impact, sans-serif;
   --font-body: 'Space Grotesk', 'Helvetica Neue', Arial, sans-serif;
-  --font-mono: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
-  --font-pixel: 'Silkscreen', 'IBM Plex Mono', monospace;
+  --font-mono: 'JetBrains Mono', 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
+  --font-pixel: 'Silkscreen', 'JetBrains Mono', monospace;
 
   /* Geometry */
-  --border: 2px solid var(--ink-black);
-  --shadow-hard: 4px 4px 0 var(--ink-black);
-  --shadow-hard-sm: 3px 3px 0 var(--ink-black);
-  --shadow-hard-lg: 7px 7px 0 var(--ink-black);
+  --border: 2px solid var(--ink);
+  --shadow-hard: 4px 4px 0 var(--ink);
+  --shadow-hard-sm: 3px 3px 0 var(--ink);
+  --shadow-hard-lg: 7px 7px 0 var(--ink);
   --radius: 4px;
   --radius-lg: 8px;
   --menubar-h: 32px;

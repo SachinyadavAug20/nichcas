@@ -1,3 +1,5 @@
+import { optimize } from 'svgo/browser';
+
 export interface SvgWarning {
   id: 'stroke-only' | 'open-paths' | 'live-text' | 'heavy-nodes' | 'missing-viewbox' | 'no-fill' | 'external-content';
   severity: 'info' | 'warn' | 'error';
@@ -98,8 +100,39 @@ function inlineStyleToAttrs(element: Element): void {
 }
 
 /**
+ * Runs SVGO (browser build) over an already-sanitized SVG string. Keeps the
+ * viewBox so SVGLoader can map coordinates, and falls back to the sanitized
+ * markup if optimization ever fails or grows the file.
+ */
+export function optimizeSvg(sanitized: string): string {
+  try {
+    const result = optimize(sanitized, {
+      multipass: true,
+      plugins: [
+        {
+          name: 'preset-default',
+          params: {
+            overrides: {
+              removeViewBox: false,
+              cleanupIds: false,
+            },
+          },
+        },
+        'removeDimensions',
+      ],
+    });
+    if (result.data && result.data.length > 0 && result.data.length <= sanitized.length) {
+      return result.data;
+    }
+  } catch {
+    // Fall through to the sanitized SVG.
+  }
+  return sanitized;
+}
+
+/**
  * Parses, sanitizes, and diagnoses an SVG before it reaches the WebGL stage.
- * Nothing here touches the network: DOM parsing happens entirely in the browser.
+ * Nothing here touches the network: DOM parsing + SVGO run entirely in the browser.
  */
 export function inspectSvg(input: string): SanitizedSvg {
   const originalSize = new Blob([input]).size;
@@ -281,7 +314,8 @@ export function inspectSvg(input: string): SanitizedSvg {
     });
   }
 
-  const cleaned = new XMLSerializer().serializeToString(root);
+  const sanitized = new XMLSerializer().serializeToString(root);
+  const cleaned = optimizeSvg(sanitized);
   return {
     svg: cleaned,
     diagnostics: makeDiagnostics({

@@ -6,6 +6,10 @@
   padding: 40px 0 22px;
 }
 
+.subhero--with-top-pad {
+  padding-top: 88px;
+}
+
 .subhero__stickers {
   display: flex;
   flex-wrap: wrap;
@@ -317,6 +321,13 @@
   top: -30px;
   right: 14px;
   z-index: 4;
+}
+
+.plan-wrap__sticker--featured {
+  top: -28px;
+  right: 10px;
+  transform: rotate(3deg);
+  z-index: 5;
 }
 
 .plan-card .os-window__body {

@@ -52,3 +52,31 @@
   --dur-fast: 110ms;
   --dur-mid: 220ms;
 }
+
+/* Global pixel-perfect micro-interaction animations */
+button, .btn, .look-card, .os-window, .pill, .sticker, a {
+  transition: transform var(--dur-fast) var(--ease-snap), background-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+
+button:active:not(:disabled), .btn:active:not(:disabled) {
+  transform: scale(0.96) translateY(1px);
+}
+
+.look-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 5px 5px 0 var(--ink);
+}
+
+.look-card:active {
+  transform: translateY(0);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

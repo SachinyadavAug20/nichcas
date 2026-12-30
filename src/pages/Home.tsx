@@ -18,7 +18,8 @@ import { Pill } from '../components/ui/Pill';
 import { PixelIcon } from '../components/ui/PixelIcon';
 import { PeahenMark } from '../components/brand/PeahenMark';
 import { Svg3DViewport } from '../components/three/Svg3DViewport';
-import { PresetCard, presetPoster } from '../components/showcase/PresetCard';
+import { PresetCard } from '../components/showcase/PresetCard';
+import { ShowcaseCardArt } from '../components/showcase/ShowcaseCardArt';
 import { PosterArt } from '../components/showcase/PosterArt';
 import { usePageTitle } from '../lib/hooks';
 import { getPreset } from '../lib/presets';
@@ -27,8 +28,14 @@ import { SHOWCASE_ITEMS } from '../lib/showcase';
 import { DEFAULT_CAMERA } from '../lib/studioTypes';
 
 const TICKER = [
-  'SVG IN',
-  '3D OUT',
+  'SVG → 3D',
+  'SHADER LAB',
+  'DITHER',
+  'MOCKUP STAGE',
+  'KINETIC TYPE',
+  'PIXEL FORGE',
+  'TEXTURE LAB',
+  'PALETTE LAB',
   'GLB',
   '4K PNG',
   '60FPS MP4',
@@ -101,16 +108,16 @@ export function HomePage() {
                 </Sticker>
               </div>
               <h1 className="home-hero__title display">
-                <span className="line">Turn any</span>
-                <span className="line">SVG into</span>
+                <span className="line">Your files never</span>
+                <span className="line">leave the tab.</span>
                 <span className="line">
-                  <em>3D.</em> in one click.
+                  <em>8 tools.</em> One browser.
                 </span>
               </h1>
               <p className="home-hero__lead lead">
-                Flat vectors in, objects with presence out. NIHCAS extrudes, bevels, and inflates your logo right on the
-                GPU, pours on wet chrome or soft clay, and hands you a GLB, a 4K PNG, or a 60fps loop. No account, no
-                upload, no render farm.
+                Deterministic browser-native creative tools — 3D, Shaders, Dither, Mockups, Motion &amp; Pixel Forge.
+                Extrude SVGs into GLB, mix live WebGL2 gradients, halve pixels into dither, frame mockups, animate type,
+                and forge 16×16 stickers — all rendered on your GPU, saved on your device, uploaded nowhere.
               </p>
               <div className="home-hero__ctas">
                 <Link to="/studio" className="btn btn--primary btn--lg">
@@ -173,6 +180,13 @@ export function HomePage() {
                   camera={{ ...DEFAULT_CAMERA, preset: 'hero' }}
                   ariaLabel="Live 3D preview of the NIHCAS peahen in bubblegum chrome"
                 />
+                <div className="home-hero__tool-switch">
+                  <span className="mono home-hero__tool-label">TOOLS</span>
+                  <Link to="/tools/svg-to-3d" className="home-hero__tool-chip">SVG → 3D</Link>
+                  <Link to="/tools/shader-lab" className="home-hero__tool-chip">SHADER</Link>
+                  <Link to="/tools/dither-lab" className="home-hero__tool-chip">DITHER</Link>
+                  <Link to="/tools/kinetic-type" className="home-hero__tool-chip">KINETIC</Link>
+                </div>
               </OSWindow>
             </div>
           </div>
@@ -433,7 +447,7 @@ export function HomePage() {
             {featured.map((item) => (
               <Link key={item.slug} to={`/showcase/${item.slug}`} className="showcase-card">
                 <div className="showcase-card__art">
-                  <PosterArt {...item.art} />
+                  <ShowcaseCardArt item={item} />
                 </div>
                 <div className="showcase-card__meta">
                   <div>

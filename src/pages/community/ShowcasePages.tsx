@@ -18,7 +18,7 @@ import { OSWindow } from '../../components/ui/OSWindow';
 import { Sticker } from '../../components/ui/Sticker';
 import { Pill } from '../../components/ui/Pill';
 import { PixelPeahen } from '../../components/brand/PixelPeahen';
-import { PosterArt } from '../../components/showcase/PosterArt';
+import { ShowcaseCardArt } from '../../components/showcase/ShowcaseCardArt';
 import { Svg3DViewport } from '../../components/three/Svg3DViewport';
 import { usePageTitle } from '../../lib/hooks';
 import { useStudio } from '../../store/useStudio';
@@ -179,7 +179,7 @@ export function ShowcasePage() {
             {items.map((item) => (
               <article key={item.slug} className="folio-card">
                 <Link to={`/showcase/${item.slug}`} className="folio-card__art" aria-label={`Open ${item.title}`}>
-                  <PosterArt {...item.art} />
+                  <ShowcaseCardArt item={item} />
                   <span className="folio-card__tags">
                     {item.tags.map((entry) => (
                       <Pill key={entry} tone={entry === 'REELS' ? 'yellow' : entry === 'ACID' ? 'mint' : entry === 'GLASS' ? 'lilac' : 'pink'}>
@@ -488,7 +488,7 @@ export function ShowcaseDetailPage() {
               {related.map((entry) => (
                 <article key={entry.slug} className="folio-card">
                   <Link to={`/showcase/${entry.slug}`} className="folio-card__art" aria-label={`Open ${entry.title}`}>
-                    <PosterArt {...entry.art} />
+                    <ShowcaseCardArt item={entry} />
                   </Link>
                   <div className="folio-card__body">
                     <div className="folio-card__head">
@@ -627,7 +627,7 @@ export function CreatorPage() {
               {works.map((entry) => (
                 <article key={entry.slug} className="folio-card">
                   <Link to={`/showcase/${entry.slug}`} className="folio-card__art" aria-label={`Open ${entry.title}`}>
-                    <PosterArt {...entry.art} />
+                    <ShowcaseCardArt item={entry} />
                     {entry.featured && <span className="folio-card__featured">★ FEATURED</span>}
                   </Link>
                   <div className="folio-card__body">

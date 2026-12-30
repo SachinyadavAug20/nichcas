@@ -2254,11 +2254,25 @@
 
 .folio-card__art {
   position: relative;
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
   border-bottom: 2px solid var(--ink-black);
   text-decoration: none;
   background: var(--stage-violet);
+  aspect-ratio: 4 / 3;
+}
+
+.folio-card__art .material-orb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 360ms var(--ease-snap);
+}
+
+.folio-card:hover .folio-card__art .material-orb {
+  transform: scale(1.04);
 }
 
 .folio-card__art .poster {

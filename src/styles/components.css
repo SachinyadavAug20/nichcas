@@ -535,11 +535,11 @@
   border-bottom: 2px solid var(--ink-black);
   background-color: var(--bar-bg, var(--mint-bar));
   background-image: repeating-linear-gradient(
-    90deg,
-    rgba(0, 0, 0, 0.085) 0,
-    rgba(0, 0, 0, 0.085) 1px,
+    0deg,
+    rgba(0, 0, 0, 0.12) 0,
+    rgba(0, 0, 0, 0.12) 1px,
     transparent 1px,
-    transparent 4px
+    transparent 3px
   );
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
   color: var(--bar-fg, var(--ink-black));
@@ -569,11 +569,11 @@
   --bar-bg: var(--stage-violet);
   --bar-fg: var(--window-cream);
   background-image: repeating-linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0.09) 0,
-    rgba(255, 255, 255, 0.09) 1px,
+    0deg,
+    rgba(255, 255, 255, 0.13) 0,
+    rgba(255, 255, 255, 0.13) 1px,
     transparent 1px,
-    transparent 4px
+    transparent 3px
   );
 }
 
@@ -583,6 +583,9 @@
   gap: 10px;
   min-width: 0;
   overflow: hidden;
+  background: var(--bar-bg, var(--mint-bar));
+  padding: 0 6px;
+  border-radius: 2px;
 }
 
 .os-window__title-text {
@@ -594,6 +597,8 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  flex-shrink: 0;
+  min-width: 0;
 }
 
 .os-window__meta {

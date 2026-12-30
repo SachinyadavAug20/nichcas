@@ -116,10 +116,11 @@ export function PricingPage() {
   const { plan: rawPlan, passExpiresAt } = useSession();
   const plan = effectivePlan(rawPlan, passExpiresAt);
   const [currency, setCurrency] = useState<CurrencyCode>('USD');
+  const isInr = currency === 'INR';
 
   return (
     <PageShell>
-      <section className="subhero subhero--center">
+      <section className="subhero subhero--center subhero--with-top-pad">
         <Container>
           <div className="subhero__stickers subhero__stickers--center">
             <Sticker tone="yellow" rotate={-2}>
@@ -161,16 +162,18 @@ export function PricingPage() {
             {PLANS.map((item) => {
               const p = item.price(currency);
               const isCurrent = plan === item.id;
+              const planAmount = item.id === 'free' && isInr ? '₹0' : p.amount;
+              const planPer = item.id === 'pass' ? 'for 7 days · $15 USD' : p.per;
               return (
                 <div key={item.id} className={cn('plan-wrap', item.featured && 'plan-wrap--featured')}>
                   {item.featured && (
-                    <Sticker className="plan-wrap__sticker" tone="pink" rotate={5}>
+                    <Sticker className="plan-wrap__sticker plan-wrap__sticker--featured" tone="pink" rotate={3}>
                       MOST POPULAR
                     </Sticker>
                   )}
                   <OSWindow
                     className={cn('plan-card', item.featured && 'plan-card--featured')}
-                    title={item.name}
+                    title={item.name.toUpperCase()}
                     titleMeta={item.meta}
                     tone={item.tone}
                     footer={
@@ -189,8 +192,8 @@ export function PricingPage() {
                     }
                   >
                     <div className="plan-card__price">
-                      <span className="plan-card__amount">{p.amount}</span>
-                      <span className="plan-card__per">{p.per}</span>
+                      <span className="plan-card__amount">{planAmount}</span>
+                      <span className="plan-card__per">{planPer}</span>
                     </div>
                     <p className="plan-card__blurb">{item.blurb}</p>
                     <ul className="plan-card__list">

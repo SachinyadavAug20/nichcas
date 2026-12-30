@@ -6,8 +6,7 @@ import { OSWindow } from '../../components/ui/OSWindow';
 import { Pill } from '../../components/ui/Pill';
 import { Sticker } from '../../components/ui/Sticker';
 import { Dropzone } from '../../components/studio/Dropzone';
-import { PosterArt } from '../../components/showcase/PosterArt';
-import { presetPoster } from '../../components/showcase/PresetCard';
+import { ShowcaseCardArt } from '../../components/showcase/ShowcaseCardArt';
 import { usePageTitle } from '../../lib/hooks';
 import { useSession } from '../../store/useSession';
 import { toast } from '../../store/useToast';
@@ -53,7 +52,6 @@ export default function SubmitPage() {
   }, []);
 
   const preset = PRESET_MAP[presetId] ?? PRESETS[0];
-  const preview = presetPoster(preset);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -294,7 +292,7 @@ export default function SubmitPage() {
 
           <aside className="submit-side">
             <OSWindow title="the-look.preview" titleMeta={preset.name.toUpperCase()} tone="lilac" noPadding>
-              <PosterArt {...preview} showSticker={false} className="submit-poster" />
+              <ShowcaseCardArt item={{ presetId: preset.id, title: preset.name, tags: preset.tags } as const} />
               <div className="submit-preview-meta">
                 <div>
                   <strong>{preset.name}</strong>

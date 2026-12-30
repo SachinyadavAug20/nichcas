@@ -1,0 +1,123 @@
+import { useEffect } from 'react';
+import { Route, Routes, useLocation } from 'react-router-dom';
+import { MenuBar } from './components/chrome/MenuBar';
+import { Toaster } from './components/chrome/Toaster';
+import { ScrollToTop } from './lib/hooks';
+import { usePreferences } from './store/usePreferences';
+import { seedCustomPresets, seedExports, seedProjects } from './lib/db';
+
+import { HomePage } from './pages/Home';
+import { FeaturesPage } from './pages/marketing/Features';
+import { PricingPage } from './pages/marketing/Pricing';
+import { ComparePage } from './pages/marketing/Compare';
+import { UseCasePage } from './pages/marketing/UseCases';
+import { ChangelogPage } from './pages/marketing/Changelog';
+import { AboutPage } from './pages/marketing/About';
+import { LoginPage, SignupPage, MagicLinkPage, AuthCallbackPage } from './pages/auth/AuthPages';
+import OnboardingPage from './pages/OnboardingPage';
+import StudioPage from './pages/studio/StudioPage';
+import StudioNewPage from './pages/studio/StudioNewPage';
+import { ToolsPage, ShaderLabPage, MotionReelPage, GrainHalftonePage } from './pages/tools/ToolsPage';
+import DesktopPage from './pages/tools/DesktopPage';
+import { ShowcasePage, ShowcaseDetailPage, CreatorPage } from './pages/community/ShowcasePages';
+import PresetsPage from './pages/community/PresetsPage';
+import SubmitPage from './pages/community/SubmitPage';
+import { ProjectsPage, ExportsPage, SavedPresetsPage } from './pages/account/ProjectsPages';
+import { SettingsPage, BillingPage, CheckoutSuccessPage } from './pages/account/SettingsPages';
+import { DocsPage, SvgGuidePage } from './pages/docs/DocsPages';
+import { BrandPage } from './pages/docs/BrandPage';
+import { PrivacyPage, TermsPage } from './pages/docs/LegalPages';
+import { NotFoundPage, ServerErrorPage } from './pages/errors/ErrorPages';
+
+function SeedLocalLibrary() {
+  useEffect(() => {
+    void (async () => {
+      try {
+        await seedProjects();
+        await seedExports();
+        await seedCustomPresets();
+      } catch {
+        // IndexedDB can be unavailable (private mode / blocked storage). The app still works in-memory.
+      }
+    })();
+  }, []);
+  return null;
+}
+
+function PixelCursorSync() {
+  const pixelCursor = usePreferences((state) => state.pixelCursor);
+  useEffect(() => {
+    document.body.classList.toggle('pixel-cursor', pixelCursor);
+    return () => {
+      document.body.classList.remove('pixel-cursor');
+    };
+  }, [pixelCursor]);
+  return null;
+}
+
+export function App() {
+  const location = useLocation();
+  const isStudio = location.pathname === '/studio';
+
+  return (
+    <>
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
+      <ScrollToTop />
+      <SeedLocalLibrary />
+      <PixelCursorSync />
+      <MenuBar />
+      <div className={isStudio ? 'app-body app-body--studio' : 'app-body'}>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/features" element={<FeaturesPage />} />
+          <Route path="/pricing" element={<PricingPage />} />
+          <Route path="/compare" element={<ComparePage />} />
+          <Route path="/use-cases/brand-designers" element={<UseCasePage slug="brand-designers" />} />
+          <Route path="/use-cases/web-developers" element={<UseCasePage slug="web-developers" />} />
+          <Route path="/use-cases/motion-reels" element={<UseCasePage slug="motion-reels" />} />
+          <Route path="/changelog" element={<ChangelogPage />} />
+          <Route path="/about" element={<AboutPage />} />
+
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignupPage />} />
+          <Route path="/magic-link" element={<MagicLinkPage />} />
+          <Route path="/auth/callback" element={<AuthCallbackPage />} />
+          <Route path="/onboarding" element={<OnboardingPage />} />
+
+          <Route path="/studio/new" element={<StudioNewPage />} />
+          <Route path="/studio" element={<StudioPage />} />
+
+          <Route path="/tools" element={<ToolsPage />} />
+          <Route path="/tools/shader-lab" element={<ShaderLabPage />} />
+          <Route path="/tools/motion-reel" element={<MotionReelPage />} />
+          <Route path="/tools/grain-halftone" element={<GrainHalftonePage />} />
+          <Route path="/desktop" element={<DesktopPage />} />
+
+          <Route path="/showcase" element={<ShowcasePage />} />
+          <Route path="/showcase/:slug" element={<ShowcaseDetailPage />} />
+          <Route path="/presets" element={<PresetsPage />} />
+          <Route path="/submit" element={<SubmitPage />} />
+          <Route path="/u/:handle" element={<CreatorPage />} />
+
+          <Route path="/projects" element={<ProjectsPage />} />
+          <Route path="/projects/exports" element={<ExportsPage />} />
+          <Route path="/projects/presets" element={<SavedPresetsPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/settings/billing" element={<BillingPage />} />
+          <Route path="/checkout/success" element={<CheckoutSuccessPage />} />
+
+          <Route path="/docs" element={<DocsPage />} />
+          <Route path="/docs/svg-guide" element={<SvgGuidePage />} />
+          <Route path="/brand" element={<BrandPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/terms" element={<TermsPage />} />
+          <Route path="/500" element={<ServerErrorPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </div>
+      <Toaster />
+    </>
+  );
+}

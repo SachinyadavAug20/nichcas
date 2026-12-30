@@ -1,0 +1,207 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import {
+  Box,
+  ChevronDown,
+  Film,
+  Menu,
+  Palette,
+  Sparkles,
+  X,
+} from 'lucide-react';
+import { BrandLogo } from '../brand/BrandLogo';
+import { Pill } from '../ui/Pill';
+import { useSession } from '../../store/useSession';
+import { cn } from '../../lib/utils';
+
+const TOOL_LINKS = [
+  { to: '/studio', title: 'SVG → 3D', note: 'LIVE · Tool 01', live: true },
+  { to: '/tools/shader-lab', title: 'Shader Lab', note: 'Preview · Tool 02', live: false },
+  { to: '/tools/motion-reel', title: 'Motion Reel', note: 'Preview · Tool 03', live: false },
+  { to: '/tools/grain-halftone', title: 'Grain & Halftone', note: 'Preview · Tool 04', live: false },
+];
+
+export function MenuBar() {
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const toolsRef = useRef<HTMLDivElement>(null);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const handle = useSession((state) => state.handle);
+  const plan = useSession((state) => state.plan);
+
+  useEffect(() => {
+    setToolsOpen(false);
+    setMobileOpen(false);
+  }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    if (!toolsOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!toolsRef.current?.contains(event.target as Node)) setToolsOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setToolsOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [toolsOpen]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [mobileOpen]);
+
+  const handleSignIn = () => {
+    setMobileOpen(false);
+    const redirect = encodeURIComponent(location.pathname + location.search);
+    navigate(`/login?redirect=${redirect}`);
+  };
+
+  return (
+    <header className="menubar">
+      <div className="menubar__left">
+        <BrandLogo className="menubar__brand" />
+        <nav className="menubar__nav" aria-label="Primary">
+          <div className="menubar__dropdown" ref={toolsRef}>
+            <button
+              type="button"
+              className={cn('menubar__item menubar__tools-btn', toolsOpen && 'is-open')}
+              aria-expanded={toolsOpen}
+              aria-haspopup="menu"
+              onClick={() => setToolsOpen((open) => !open)}
+            >
+              Tools
+              <ChevronDown size={11} strokeWidth={2.6} aria-hidden="true" />
+            </button>
+            {toolsOpen && (
+              <div className="tools-menu" role="menu" aria-label="NIHCAS tools">
+                <div className="tools-menu__head">
+                  <span>THE SUITE</span>
+                  <span className="tools-menu__count">04 TOOLS</span>
+                </div>
+                {TOOL_LINKS.map((tool, index) => {
+                  const Icon = [Box, Sparkles, Film, Palette][index];
+                  return (
+                    <Link key={tool.to} to={tool.to} className="tools-menu__item" role="menuitem">
+                      <span className={cn('tools-menu__icon', tool.live && 'tools-menu__icon--live')}>
+                        <Icon size={16} aria-hidden="true" />
+                      </span>
+                      <span className="tools-menu__text">
+                        <strong>{tool.title}</strong>
+                        <small>{tool.note}</small>
+                      </span>
+                      <span className={cn('tools-menu__status', tool.live ? 'is-live' : '')}>
+                        {tool.live ? 'OPEN' : 'SOON'}
+                      </span>
+                    </Link>
+                  );
+                })}
+                <Link to="/tools" className="tools-menu__all" role="menuitem">
+                  SEE ALL TOOLS <span aria-hidden="true">→</span>
+                </Link>
+              </div>
+            )}
+          </div>
+          <NavLink to="/showcase" className={({ isActive }) => cn('menubar__item', isActive && 'is-active')}>
+            Showcase
+          </NavLink>
+          <NavLink to="/pricing" className={({ isActive }) => cn('menubar__item', isActive && 'is-active')}>
+            Pricing
+          </NavLink>
+          <NavLink to="/docs" className={({ isActive }) => cn('menubar__item', isActive && 'is-active')}>
+            Docs
+          </NavLink>
+        </nav>
+        <button
+          type="button"
+          className="menubar__mobile-toggle"
+          aria-expanded={mobileOpen}
+          aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+          onClick={() => setMobileOpen((open) => !open)}
+        >
+          {mobileOpen ? <X size={14} aria-hidden="true" /> : <Menu size={14} aria-hidden="true" />}
+          <span>MENU</span>
+        </button>
+      </div>
+
+      <div className="menubar__right">
+        <div className="menubar__telemetry" aria-label="Runtime status">
+          <Pill tone="lilac" className="menubar__pill menubar__pill--v">v1.0</Pill>
+          <Pill tone="yellow" className="menubar__pill">
+            60FPS
+          </Pill>
+          <Pill tone="mint" className="menubar__pill">
+            LOCAL GPU
+          </Pill>
+        </div>
+        {handle ? (
+          <Link to="/settings" className="menubar__user" aria-label={`Signed in as @${handle}. Open settings`}>
+            <span className="menubar__avatar" aria-hidden="true">
+              {handle.slice(0, 1).toUpperCase()}
+            </span>
+            <span className="menubar__handle">@{handle}</span>
+            {plan !== 'free' && <span className="menubar__plan">PRO</span>}
+          </Link>
+        ) : (
+          <button type="button" className="menubar__signin" onClick={handleSignIn}>
+            Sign In
+          </button>
+        )}
+      </div>
+
+      {mobileOpen && (
+        <>
+          <button
+            type="button"
+            className="menubar__scrim"
+            aria-label="Close menu"
+            tabIndex={-1}
+            onClick={() => setMobileOpen(false)}
+          />
+          <div className="mobile-menu" aria-label="Mobile navigation">
+            <div className="mobile-menu__section">
+              <span className="mobile-menu__label">EXPLORE</span>
+              <Link to="/showcase">Showcase</Link>
+              <Link to="/pricing">Pricing</Link>
+              <Link to="/docs">Docs</Link>
+              <Link to="/tools">All tools</Link>
+              <Link to="/desktop">Desktop mode</Link>
+            </div>
+            <div className="mobile-menu__section">
+              <span className="mobile-menu__label">TOOLS</span>
+              {TOOL_LINKS.map((tool) => (
+                <Link key={tool.to} to={tool.to} className="mobile-menu__tool">
+                  <span>{tool.title}</span>
+                  <span className={cn('mobile-menu__tag', tool.live && 'is-live')}>{tool.live ? 'LIVE' : 'SOON'}</span>
+                </Link>
+              ))}
+            </div>
+            {handle ? (
+              <div className="mobile-menu__account">
+                <Link to="/projects" className="btn btn--ghost btn--sm">
+                  MY PROJECTS
+                </Link>
+                <Link to="/settings" className="btn btn--primary btn--sm">
+                  SETTINGS
+                </Link>
+              </div>
+            ) : (
+              <button type="button" className="btn btn--primary mobile-menu__cta" onClick={handleSignIn}>
+                SIGN IN TO NIHCAS
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </header>
+  );
+}

@@ -1,6 +1,20 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Box, Cpu, Film, Image, Palette as PaletteIcon, Sparkles, Wand, Type, Zap } from 'lucide-react';
+import {
+  ArrowRight,
+  Box,
+  Cpu,
+  Film,
+  Image,
+  Palette as PaletteIcon,
+  Sparkles,
+  Wand,
+  Type,
+  Zap,
+  Music2,
+  Ticket,
+  Image as ImageIcon,
+} from 'lucide-react';
 import { PageShell, Container } from '../../components/chrome/PageShell';
 import { OSWindow } from '../../components/ui/OSWindow';
 import { Sticker } from '../../components/ui/Sticker';
@@ -10,70 +24,10 @@ import { usePageTitle } from '../../lib/hooks';
 import { cn } from '../../lib/utils';
 
 /* ─────────────────────────────────────────────────────────────
-   /tools — suite index (14 live tools, two tabs)
+   /tools — suite index (20 live tools, three tabs)
    ───────────────────────────────────────────────────────────── */
 
-const TOYBOX = [
-  {
-    to: '/tools/3d-text',
-    n: '09',
-    icon: Type,
-    title: '3D Balloon Text',
-    tag: 'LIVE',
-    tone: 'pink' as const,
-    copy: 'Type any word and puff it into real-time 3D typography. Mylar balloon, chrome, gummy, clay, or ice — export PNG, MP4, or .GLB.',
-    spec: 'WebGL2 · deterministic',
-  },
-  {
-    to: '/tools/holo-card',
-    n: '10',
-    icon: Image,
-    title: '3D Holo Card',
-    tag: 'LIVE',
-    tone: 'yellow' as const,
-    copy: 'Drop a photo, add a name and stats, and mint a thick iridescent foil trading card with a back stamp. Flip, spin, export.',
-    spec: 'WebGL2 · holo shader',
-  },
-  {
-    to: '/tools/doodle-3d',
-    n: '11',
-    icon: Zap,
-    title: 'Doodle → 3D',
-    tag: 'LIVE',
-    tone: 'mint' as const,
-    copy: 'Draw on the sketchpad and inflate your strokes into pillow-soft 3D forms. Balloon, clay, or chrome materials.',
-    spec: 'WebGL2 · Chaikin inflate',
-  },
-  {
-    to: '/tools/3d-coin',
-    n: '12',
-    icon: Box,
-    title: '3D Spinning Coin',
-    tag: 'LIVE',
-    tone: 'yellow' as const,
-    copy: 'Mint a reeded-edge medal with curved rim text and a photo emblem. 24K gold, silver, copper, or titanium. 360° turntable.',
-    spec: 'WebGL2 · coin flip',
-  },
-  {
-    to: '/tools/3d-disc',
-    n: '13',
-    icon: Film,
-    title: '3D Vinyl & CD',
-    tag: 'LIVE',
-    tone: 'pink' as const,
-    copy: 'Spin a grooved vinyl record or a Y2K iridescent CD jewel case. Add artist and track, pick a cover, export a reel.',
-    spec: 'WebGL2 · spin loop',
-  },
-  {
-    to: '/tools/3d-charm',
-    n: '14',
-    icon: PaletteIcon,
-    title: '3D Puffy Keychain',
-    tag: 'LIVE',
-    tone: 'pink' as const,
-    copy: 'Wrap an icon in a glossy acrylic charm with a white die-cut border and jump ring. Gentle pendulum swing. Transparent PNG export.',
-    spec: 'WebGL2 · keychain',
-  },
+const V3D = [
   {
     to: '/tools/svg-to-3d',
     n: '01',
@@ -83,6 +37,126 @@ const TOYBOX = [
     tone: 'mint' as const,
     copy: 'Drop an SVG, extrude, bevel, and inflate it, finish with 12 PBR materials, and export GLB, 4K PNG, or 60fps MP4.',
     spec: 'WebGL2 · WebCodecs · on-device',
+  },
+  {
+    to: '/tools/3d-text',
+    n: '09',
+    icon: Type,
+    title: '3D Balloon Text',
+    tag: 'LIVE',
+    tone: 'pink' as const,
+    copy: 'Type any word and puff it into real-time 3D typography. Mylar balloon, chrome, gummy, clay, or ice.',
+    spec: 'WebGL2 · deterministic',
+  },
+  {
+    to: '/tools/holo-card',
+    n: '10',
+    icon: ImageIcon,
+    title: '3D Holo Card',
+    tag: 'LIVE',
+    tone: 'yellow' as const,
+    copy: 'Drop a photo, add a name and stats, and mint a thick iridescent foil trading card with a back stamp.',
+    spec: 'WebGL2 · holo shader',
+  },
+  {
+    to: '/tools/doodle-3d',
+    n: '11',
+    icon: Zap,
+    title: 'Doodle → 3D',
+    tag: 'LIVE',
+    tone: 'mint' as const,
+    copy: 'Draw on the sketchpad and inflate your strokes into pillow-soft 3D forms.',
+    spec: 'WebGL2 · Chaikin inflate',
+  },
+  {
+    to: '/tools/3d-coin',
+    n: '12',
+    icon: Box,
+    title: '3D Spinning Coin',
+    tag: 'LIVE',
+    tone: 'yellow' as const,
+    copy: 'Mint a reeded-edge medal with curved rim text and a photo emblem. 360° turntable.',
+    spec: 'WebGL2 · coin flip',
+  },
+  {
+    to: '/tools/3d-disc',
+    n: '13',
+    icon: Film,
+    title: '3D Vinyl & CD',
+    tag: 'LIVE',
+    tone: 'pink' as const,
+    copy: 'Spin a grooved vinyl record or a Y2K iridescent CD jewel case.',
+    spec: 'WebGL2 · spin loop',
+  },
+  {
+    to: '/tools/3d-charm',
+    n: '14',
+    icon: PaletteIcon,
+    title: '3D Puffy Keychain',
+    tag: 'LIVE',
+    tone: 'pink' as const,
+    copy: 'Wrap an icon in a glossy acrylic charm with a white die-cut border and jump ring.',
+    spec: 'WebGL2 · keychain',
+  },
+  {
+    to: '/tools/3d-cassette',
+    n: '15',
+    icon: Music2,
+    title: '3D Cassette & Mixtape',
+    tag: 'LIVE',
+    tone: 'pink' as const,
+    copy: 'Type a mixtape title, pick a translucent shell, and watch the dual spools spin inside the clear case.',
+    spec: 'WebGL2 · spinning spools',
+  },
+  {
+    to: '/tools/3d-capsule',
+    n: '16',
+    icon: Box,
+    title: '3D Snowglobe & Gachapon',
+    tag: 'LIVE',
+    tone: 'mint' as const,
+    copy: 'Seal a centerpiece in a refractive glass sphere on a pastel base. Click SHAKE! to swirl the confetti.',
+    spec: 'WebGL2 · refractive glass',
+  },
+  {
+    to: '/tools/3d-ticket',
+    n: '17',
+    icon: Ticket,
+    title: '3D Holo Ticket & Receipt',
+    tag: 'LIVE',
+    tone: 'yellow' as const,
+    copy: 'Holographic foil ticket or curled thermal receipt, both with iridescent specular shimmer.',
+    spec: 'WebGL2 · holo foil',
+  },
+  {
+    to: '/tools/3d-polaroid',
+    n: '18',
+    icon: ImageIcon,
+    title: '3D Polaroid Stack',
+    tag: 'LIVE',
+    tone: 'pink' as const,
+    copy: 'Drop 1–3 photos, add a caption and date, and fan out a tactile 3D Polaroid stack.',
+    spec: 'WebGL2 · thick cardstock',
+  },
+  {
+    to: '/tools/3d-can',
+    n: '19',
+    icon: Zap,
+    title: '3D Soda & Energy Can',
+    tag: 'LIVE',
+    tone: 'yellow' as const,
+    copy: 'Wrap a brand, flavor, and tagline on a beveled aluminum can with pull-tab and condensation.',
+    spec: 'WebGL2 · beverage can',
+  },
+  {
+    to: '/tools/3d-qr',
+    n: '20',
+    icon: Sparkles,
+    title: '3D Scannable QR Sculpture',
+    tag: 'LIVE',
+    tone: 'mint' as const,
+    copy: 'Encode any URL into a real QR matrix extruded as beveled 3D blocks phone cameras can scan.',
+    spec: 'WebGL2 · QR sculpture',
   },
 ];
 
@@ -127,6 +201,9 @@ const LABS = [
     copy: 'Typographic posters and loops: wave warp, cylinder spin, echo stack, brutalist marquee.',
     spec: 'Canvas2D · WebCodecs',
   },
+];
+
+const PIXEL = [
   {
     to: '/tools/pixel-forge',
     n: '06',
@@ -159,26 +236,36 @@ const LABS = [
   },
 ];
 
+type TabId = 'v3d' | 'labs' | 'pixel';
+
+const TABS: Array<{ value: TabId; label: string }> = [
+  { value: 'v3d', label: '3D VIRAL CREATORS' },
+  { value: 'labs', label: 'VISUAL & MOTION LABS' },
+  { value: 'pixel', label: 'PIXEL, TEXTURE & COLOR' },
+];
+
 export function ToolsPage() {
   usePageTitle('Tools');
-  const [tab, setTab] = useState<'toybox' | 'labs'>('toybox');
+  const [tab, setTab] = useState<TabId>('v3d');
 
-  const suite = tab === 'toybox' ? TOYBOX : LABS;
-  const heading = tab === 'toybox' ? '3D Toybox & Viral Creators' : 'Design & Visual Labs';
-  const subhead = tab === 'toybox'
+  const suite = tab === 'v3d' ? V3D : tab === 'labs' ? LABS : PIXEL;
+  const heading = tab === 'v3d' ? '3D Viral Creators' : tab === 'labs' ? 'Visual & Motion Labs' : 'Pixel, Texture & Color';
+  const subhead = tab === 'v3d'
     ? 'Zero-skill 3D creators. Type a word, drop a photo, scribble a doodle — and share it.'
-    : 'Canvas2D, WebGL2, and OKLCH design labs for the pixel-obsessed.';
+    : tab === 'labs'
+      ? 'WebGL2 and Canvas2D design labs for the pixel-obsessed.'
+      : '16×16 pixels, seamless grain, and OKLCH tokens.';
 
   return (
     <PageShell className="page--tools">
       <Container>
         <header className="subhero tools-hero">
           <div>
-            <span className="eyebrow">THE WORKBENCH / 14 TOOLS</span>
+            <span className="eyebrow">THE WORKBENCH / 20 TOOLS</span>
             <h1 className="subhero__title">
               One workbench.
               <br />
-              Fourteen ways to <span className="hl-yellow">make it pop</span>.
+              Twenty ways to <span className="hl-yellow">make it pop</span>.
             </h1>
             <p className="subhero__copy">
               Every tool runs in the tab, on your GPU, saved on your device — zero uploads, no cloud render farm. One free
@@ -194,16 +281,13 @@ export function ToolsPage() {
             </div>
           </div>
           <Sticker tone="mint" rotate={4} className="tools-hero__sticker">
-            14 LIVE · 0 COMING SOON
+            20 LIVE · 0 COMING SOON
           </Sticker>
         </header>
 
         <div className="suite-tabs">
           <Segmented
-            options={[
-              { value: 'toybox', label: '3D TOYBOX & VIRAL CREATORS' },
-              { value: 'labs', label: 'DESIGN & VISUAL LABS' },
-            ]}
+            options={TABS.map((t) => ({ value: t.value, label: t.label }))}
             value={tab}
             onChange={setTab}
             ariaLabel="Tool suite tabs"

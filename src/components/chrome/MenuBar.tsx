@@ -6,11 +6,14 @@ import {
   Film,
   Image as ImageIcon,
   Menu,
+  Music2,
   Palette,
   Sparkles,
+  Ticket,
   Type,
   Zap,
   X,
+  Link2,
 } from 'lucide-react';
 import { BrandLogo } from '../brand/BrandLogo';
 import { Pill } from '../ui/Pill';
@@ -32,6 +35,12 @@ const TOOL_ICONS: Record<string, typeof Box> = {
   '/tools/3d-coin': Box,
   '/tools/3d-disc': Film,
   '/tools/3d-charm': Palette,
+  '/tools/3d-cassette': Music2,
+  '/tools/3d-capsule': Box,
+  '/tools/3d-ticket': Ticket,
+  '/tools/3d-polaroid': ImageIcon,
+  '/tools/3d-can': Zap,
+  '/tools/3d-qr': Link2,
 };
 
 const TOOL_LINKS = [
@@ -49,6 +58,12 @@ const TOOL_LINKS = [
   { to: '/tools/3d-coin', title: '3D Spinning Coin', note: 'LIVE · Tool 12', live: true },
   { to: '/tools/3d-disc', title: '3D Vinyl & CD', note: 'LIVE · Tool 13', live: true },
   { to: '/tools/3d-charm', title: '3D Puffy Keychain', note: 'LIVE · Tool 14', live: true },
+  { to: '/tools/3d-cassette', title: '3D Cassette & Mixtape', note: 'LIVE · Tool 15', live: true },
+  { to: '/tools/3d-capsule', title: '3D Snowglobe & Gachapon', note: 'LIVE · Tool 16', live: true },
+  { to: '/tools/3d-ticket', title: '3D Holo Ticket & Receipt', note: 'LIVE · Tool 17', live: true },
+  { to: '/tools/3d-polaroid', title: '3D Polaroid Stack', note: 'LIVE · Tool 18', live: true },
+  { to: '/tools/3d-can', title: '3D Soda & Energy Can', note: 'LIVE · Tool 19', live: true },
+  { to: '/tools/3d-qr', title: '3D Scannable QR Sculpture', note: 'LIVE · Tool 20', live: true },
 ];
 
 export function MenuBar() {

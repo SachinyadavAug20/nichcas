@@ -272,6 +272,59 @@ export const SHOWCASE_ITEMS: ShowcaseItem[] = [
     art: { kind: 'peahen', label: 'N', sub: 'MIDNIGHT CHROME', theme: 12 },
     featured: true,
   },
+  {
+    slug: 'summer-mix-cassette',
+    title: 'Summer Mix 2027 Cassette',
+    creator: CREATORS['lottie.motion'],
+    tagline: 'Dual spools spinning inside a mint translucent shell.',
+    description:
+      'A mixtape made for the open road. Clear Frost shell with the J-card label printed front and center, dark magnetic ribbon, and two spools that actually spin. Exported as a 60fps spin loop straight from the cassette tool.',
+    tags: ['REELS'],
+    presetId: 'matte-clay',
+    likes: 912,
+    remixes: 54,
+    art: { kind: 'burst', label: 'MIX 2027', sub: 'CLEAR FROST', theme: 13 },
+  },
+  {
+    slug: 'peahen-snowglobe',
+    title: 'Peahen Snowglobe',
+    creator: CREATORS['lume.lab'],
+    tagline: 'A peahen sealed in refractive glass with confetti.',
+    description:
+      'The NIHCAS peahen floats inside a glossy glass sphere on a lilac mist base. Click SHAKE! and the holographic confetti bursts and swirls deterministically before settling back down.',
+    tags: ['GLASS'],
+    presetId: 'optical-glass',
+    likes: 1044,
+    remixes: 68,
+    art: { kind: 'peahen', label: 'SHAKE', sub: 'LILAC MIST', theme: 14 },
+    featured: true,
+  },
+  {
+    slug: 'nihcas-fizz-can',
+    title: 'NIHCAS Fizz Can',
+    creator: CREATORS['thebrandsmith'],
+    tagline: 'Mint lime on a beveled aluminum can.',
+    description:
+      'Brand, flavor, and tagline wrapped around a photorealistic 3D beverage can with a metallic lid, pull-tab, and condensation droplets. Acid Yellow finish, 360° ad spin.',
+    tags: ['CHROME'],
+    presetId: 'acid-slime',
+    likes: 768,
+    remixes: 41,
+    art: { kind: 'word', label: 'FIZZ', sub: 'MINT LIME', theme: 15 },
+  },
+  {
+    slug: 'scan-me-qr',
+    title: 'Scan Me QR Sculpture',
+    creator: CREATORS['tobias.types'],
+    tagline: 'A real QR code, extruded in gold on obsidian.',
+    description:
+      'A scannable QR matrix encoded deterministically in the browser, every module a beveled 3D block on a high-contrast slab. Phone cameras actually read it. Gold on Obsidian preset.',
+    tags: ['CHROME'],
+    presetId: 'brushed-gold',
+    likes: 1203,
+    remixes: 89,
+    art: { kind: 'word', label: 'SCAN', sub: 'GOLD ON OBSIDIAN', theme: 16 },
+  },
 ];
 
 export const SHOWCASE_MAP: Record<string, ShowcaseItem> = Object.fromEntries(

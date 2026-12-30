@@ -40,6 +40,12 @@ const DESK_ICONS: Array<{ id: string; label: string; icon: PixelIconKind; to?: s
   { id: 'coin', label: '3D Spinning Coin', icon: 'monitor', to: '/tools/3d-coin' },
   { id: 'vinyl', label: '3D Vinyl & CD', icon: 'sparkle', to: '/tools/3d-disc' },
   { id: 'charm', label: '3D Puffy Keychain', icon: 'monitor', to: '/tools/3d-charm' },
+  { id: 'cassette', label: '3D Cassette', icon: 'cassette', to: '/tools/3d-cassette' },
+  { id: 'capsule', label: '3D Snowglobe', icon: 'capsule', to: '/tools/3d-capsule' },
+  { id: 'ticket', label: '3D Holo Ticket', icon: 'ticket', to: '/tools/3d-ticket' },
+  { id: 'polaroid', label: '3D Polaroid', icon: 'polaroid', to: '/tools/3d-polaroid' },
+  { id: 'can', label: '3D Soda Can', icon: 'can', to: '/tools/3d-can' },
+  { id: 'qr', label: '3D QR Sculpture', icon: 'qr', to: '/tools/3d-qr' },
   { id: 'projects', label: 'Projects', icon: 'folder', window: 'projects' },
   { id: 'showcase', label: 'Showcase', icon: 'sparkle', to: '/showcase' },
 ];
@@ -330,6 +336,24 @@ export default function DesktopPage() {
                     </li>
                     <li>
                       <strong>3D Puffy Keychain</strong> wraps an icon in glossy acrylic.
+                    </li>
+                    <li>
+                      <strong>3D Cassette</strong> spins a mixtape in dual spools.
+                    </li>
+                    <li>
+                      <strong>3D Snowglobe</strong> seals a centerpiece in glass.
+                    </li>
+                    <li>
+                      <strong>3D Holo Ticket</strong> mints a foil ticket or receipt.
+                    </li>
+                    <li>
+                      <strong>3D Polaroid</strong> fans out an instant-photo stack.
+                    </li>
+                    <li>
+                      <strong>3D Soda Can</strong> wraps a brand on a beveled can.
+                    </li>
+                    <li>
+                      <strong>3D QR Sculpture</strong> extrudes a scannable QR code.
                     </li>
                     <li>
                       <strong>Projects</strong> opens drafts saved on this device.

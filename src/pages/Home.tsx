@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   Box,
@@ -15,6 +16,7 @@ import { PageShell, Container } from '../components/chrome/PageShell';
 import { OSWindow } from '../components/ui/OSWindow';
 import { Sticker } from '../components/ui/Sticker';
 import { Pill } from '../components/ui/Pill';
+import { Segmented } from '../components/ui/Field';
 import { PixelIcon } from '../components/ui/PixelIcon';
 import { PeahenMark } from '../components/brand/PeahenMark';
 import { Svg3DViewport } from '../components/three/Svg3DViewport';
@@ -77,7 +79,7 @@ const BENTO_EXPORTS = [
   { icon: Film, name: 'loop_60fps.mp4', note: '1080 × 1080, H.264, every frame seeked to an exact timestamp.', size: '~6.1 MB' },
 ];
 
-const QUICK_PLAY = [
+const QUICK_PLAY_V3D = [
   {
     n: '01',
     to: '/tools/3d-text',
@@ -87,43 +89,64 @@ const QUICK_PLAY = [
   },
   {
     n: '02',
-    to: '/tools/doodle-3d',
-    tone: 'mint' as const,
-    title: 'Draw a 3D Doodle',
-    copy: 'Sketch on the pad and inflate it into a glossy balloon or clay form.',
+    to: '/tools/3d-cassette',
+    tone: 'pink' as const,
+    title: 'Spin a 3D Cassette',
+    copy: 'Pick a translucent shell, write the tracklist, and watch the dual spools spin.',
   },
   {
     n: '03',
-    to: '/tools/holo-card',
+    to: '/tools/3d-can',
     tone: 'yellow' as const,
-    title: 'Make a Holo Card',
-    copy: 'Drop a photo, add your name and stats, and flip a foil trading card.',
+    title: 'Wrap a 3D Soda Can',
+    copy: 'Brand, flavor, and tagline on a beveled aluminum can with condensation.',
   },
   {
     n: '04',
-    to: '/tools/3d-coin',
-    tone: 'yellow' as const,
-    title: 'Mint a 3D Coin',
-    copy: 'Add curved rim text and watch your medal spin 360° on a reeded edge.',
-  },
-  {
-    n: '05',
-    to: '/tools/3d-disc',
-    tone: 'pink' as const,
-    title: 'Spin a 3D Vinyl',
-    copy: 'Drop a cover and toggle between a grooved vinyl and an iridescent CD.',
-  },
-  {
-    n: '06',
-    to: '/tools/3d-charm',
+    to: '/tools/3d-qr',
     tone: 'mint' as const,
-    title: 'Make a 3D Keychain',
-    copy: 'Wrap an icon in a puffy acrylic charm with a jump ring and clasp.',
+    title: 'Extrude a 3D QR Code',
+    copy: 'Paste any URL and turn it into a scannable 3D QR sculpture.',
   },
 ];
 
+const QUICK_PLAY_LABS = [
+  {
+    n: '01',
+    to: '/tools/svg-to-3d',
+    tone: 'mint' as const,
+    title: 'SVG → 3D Studio',
+    copy: 'Drop an SVG, extrude it, and export a game-ready GLB.',
+  },
+  {
+    n: '02',
+    to: '/tools/shader-lab',
+    tone: 'pink' as const,
+    title: 'Shader Gradient Lab',
+    copy: 'Live WebGL2 fragment shaders: aurora, liquid chrome, plasma.',
+  },
+  {
+    n: '03',
+    to: '/tools/dither-lab',
+    tone: 'lilac' as const,
+    title: 'Dither & Halftone Lab',
+    copy: 'Atkinson, Riso dots, scanline CRT on any image.',
+  },
+  {
+    n: '04',
+    to: '/tools/pixel-forge',
+    tone: 'pink' as const,
+    title: 'Pixel & Sticker Forge',
+    copy: '16×16 pixel editor and die-cut vinyl sticker maker.',
+  },
+];
+
+type QuickTab = 'v3d' | 'labs';
+
 export function HomePage() {
   usePageTitle('NIHCAS');
+  const navigate = useNavigate();
+  const [quickTab, setQuickTab] = useState<QuickTab>('v3d');
   const heroPreset = getPreset('bubblegum-chrome');
   const boltPreset = getPreset('acid-slime');
   const looks = [
@@ -157,7 +180,7 @@ export function HomePage() {
                 <span className="line">Your files never</span>
                 <span className="line">leave the tab.</span>
                 <span className="line">
-                  <em>8 tools.</em> One browser.
+                  <em>20 tools.</em> One browser.
                 </span>
               </h1>
               <p className="home-hero__lead lead">
@@ -252,7 +275,18 @@ export function HomePage() {
             </div>
           </div>
           <div className="quickplay">
-            {QUICK_PLAY.map((item) => (
+            <div className="suite-tabs">
+              <Segmented
+                options={[
+                  { value: 'v3d', label: '3D VIRAL TOYS' },
+                  { value: 'labs', label: 'DESIGN LABS' },
+                ]}
+                value={quickTab}
+                onChange={setQuickTab}
+                ariaLabel="Quick play tabs"
+              />
+            </div>
+            {(quickTab === 'v3d' ? QUICK_PLAY_V3D : QUICK_PLAY_LABS).map((item) => (
               <Link key={item.to} to={item.to} className="quickplay__card">
                 <div className="quickplay__art" aria-hidden="true">
                   <div className={cn('quickplay__glyph', `quickplay__glyph--${item.tone}`)} />
@@ -265,6 +299,18 @@ export function HomePage() {
                 <ArrowRight size={14} aria-hidden="true" />
               </Link>
             ))}
+            <Link
+              to="#"
+              className="btn btn--primary btn--lg quickplay__random"
+              onClick={(event) => {
+                event.preventDefault();
+                const all = [...QUICK_PLAY_V3D, ...QUICK_PLAY_LABS];
+                const pick = all[Math.floor(Math.random() * all.length)];
+                navigate(pick.to);
+              }}
+            >
+              <Sparkles size={16} aria-hidden="true" /> 🎲 OPEN RANDOM TOOL
+            </Link>
           </div>
         </Container>
       </section>

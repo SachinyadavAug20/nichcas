@@ -35,6 +35,9 @@ import { Charm3DPage } from './pages/tools/Charm3DPage';
 import { Cassette3DPage } from './pages/tools/Cassette3DPage';
 import { Capsule3DPage } from './pages/tools/Capsule3DPage';
 import { Ticket3DPage } from './pages/tools/Ticket3DPage';
+import { Polaroid3DPage } from './pages/tools/Polaroid3DPage';
+import { Can3DPage } from './pages/tools/Can3DPage';
+import { Qr3DPage } from './pages/tools/Qr3DPage';
 import DesktopPage from './pages/tools/DesktopPage';
 import { ShowcasePage, ShowcaseDetailPage, CreatorPage } from './pages/community/ShowcasePages';
 import PresetsPage from './pages/community/PresetsPage';
@@ -166,6 +169,9 @@ export function App() {
           <Route path="/tools/3d-cassette" element={<Cassette3DPage />} />
           <Route path="/tools/3d-capsule" element={<Capsule3DPage />} />
           <Route path="/tools/3d-ticket" element={<Ticket3DPage />} />
+          <Route path="/tools/3d-polaroid" element={<Polaroid3DPage />} />
+          <Route path="/tools/3d-can" element={<Can3DPage />} />
+          <Route path="/tools/3d-qr" element={<Qr3DPage />} />
           <Route path="/desktop" element={<DesktopPage />} />
 
           <Route path="/showcase" element={<ShowcasePage />} />

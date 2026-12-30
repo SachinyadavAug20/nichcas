@@ -32,6 +32,9 @@ import { Doodle3DPage } from './pages/tools/Doodle3DPage';
 import { Coin3DPage } from './pages/tools/Coin3DPage';
 import { Vinyl3DPage } from './pages/tools/Vinyl3DPage';
 import { Charm3DPage } from './pages/tools/Charm3DPage';
+import { Cassette3DPage } from './pages/tools/Cassette3DPage';
+import { Capsule3DPage } from './pages/tools/Capsule3DPage';
+import { Ticket3DPage } from './pages/tools/Ticket3DPage';
 import DesktopPage from './pages/tools/DesktopPage';
 import { ShowcasePage, ShowcaseDetailPage, CreatorPage } from './pages/community/ShowcasePages';
 import PresetsPage from './pages/community/PresetsPage';
@@ -160,6 +163,9 @@ export function App() {
           <Route path="/tools/3d-coin" element={<Coin3DPage />} />
           <Route path="/tools/3d-disc" element={<Vinyl3DPage />} />
           <Route path="/tools/3d-charm" element={<Charm3DPage />} />
+          <Route path="/tools/3d-cassette" element={<Cassette3DPage />} />
+          <Route path="/tools/3d-capsule" element={<Capsule3DPage />} />
+          <Route path="/tools/3d-ticket" element={<Ticket3DPage />} />
           <Route path="/desktop" element={<DesktopPage />} />
 
           <Route path="/showcase" element={<ShowcasePage />} />

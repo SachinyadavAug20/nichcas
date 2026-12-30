@@ -17,7 +17,19 @@
  * "Remixing a NIHCAS look — edit anything & export yours!" banner.
  */
 
-export type RemixTool = 'text' | 'card' | 'doodle' | 'coin' | 'disc' | 'charm';
+export type RemixTool =
+  | 'text'
+  | 'card'
+  | 'doodle'
+  | 'coin'
+  | 'disc'
+  | 'charm'
+  | 'cassette'
+  | 'capsule'
+  | 'ticket'
+  | 'polaroid'
+  | 'can'
+  | 'qr';
 
 export interface RemixState {
   v: number;

@@ -70,6 +70,12 @@ TOOLS = [
     "/tools/3d-coin",
     "/tools/3d-disc",
     "/tools/3d-charm",
+    "/tools/3d-cassette",
+    "/tools/3d-capsule",
+    "/tools/3d-ticket",
+    "/tools/3d-polaroid",
+    "/tools/3d-can",
+    "/tools/3d-qr",
 ]
 
 # Findings
@@ -355,6 +361,14 @@ class QA:
                 if vname == "mobile":
                     mobile_files.append(SCREENS / f"{name}.png")
 
+                # Command palette open state (desktop only, on the home page).
+                if path == "/" and vname == "desktop":
+                    self._open_command_palette()
+                    self.wait(700)
+                    self.audit_layout(f"{path} (command palette)")
+                    self.screenshot(f"{name}_command_palette", full_page=True)
+                    self._close_command_palette()
+
                 # After interaction
                 self._interact(path)
                 self.page.evaluate("window.scrollTo(0,0)")
@@ -378,6 +392,22 @@ class QA:
         except Exception:
             pass  # interaction optional for screenshot coverage
 
+    def _open_command_palette(self) -> None:
+        assert self.page
+        try:
+            self.page.keyboard.down("Control")
+            self.page.keyboard.press("k")
+            self.page.keyboard.up("Control")
+        except Exception:
+            pass
+
+    def _close_command_palette(self) -> None:
+        assert self.page
+        try:
+            self.page.keyboard.press("Escape")
+        except Exception:
+            pass
+
     def _workflow_videos(self) -> None:
         assert self.page
         flows = [
@@ -390,6 +420,9 @@ class QA:
             ("flow_07_3d_text_and_remix", ["/tools/3d-text"]),
             ("flow_08_holo_card_and_coin", ["/tools/holo-card", "/tools/3d-coin"]),
             ("flow_09_doodle_disc_charm", ["/tools/doodle-3d", "/tools/3d-disc", "/tools/3d-charm"]),
+            ("flow_10_v4_cassette_capsule_ticket", ["/tools/3d-cassette", "/tools/3d-capsule", "/tools/3d-ticket"]),
+            ("flow_11_v4_polaroid_can_qr", ["/tools/3d-polaroid", "/tools/3d-can", "/tools/3d-qr"]),
+            ("flow_12_v4_ux_polish", ["/", "/tools/3d-text", "/tools/3d-cassette"]),
         ]
         for name, paths in flows:
             print(f"\n[video] {name}")
@@ -440,6 +473,58 @@ class QA:
                             new_page.goto(f"{base}{hash_val}", wait_until="networkidle")
                             new_page.wait_for_timeout(1500)
                             new_page.close()
+                    except Exception:
+                        pass
+                if name == "flow_10_v4_cassette_capsule_ticket":
+                    try:
+                        if path == "/tools/3d-cassette":
+                            self.page.click('.chip-row button.chip:has-text("Mint Translucent")', timeout=2000)
+                            self.wait(700)
+                            self.page.fill('input.input--mono', "SUMMER MIX 2027")
+                            self.wait(700)
+                        if path == "/tools/3d-capsule":
+                            self.page.click('text="SHAKE!"', timeout=2000)
+                            self.wait(700)
+                        if path == "/tools/3d-ticket":
+                            self.page.click('.seg button:has-text("THERMAL RECEIPT")', timeout=2000)
+                            self.wait(700)
+                    except Exception:
+                        pass
+                if name == "flow_11_v4_polaroid_can_qr":
+                    try:
+                        if path == "/tools/3d-polaroid":
+                            self.page.click('text="FAN OUT"', timeout=2000)
+                            self.wait(700)
+                        if path == "/tools/3d-can":
+                            self.page.fill('input.input--mono', "TROPICAL PUNCH")
+                            self.wait(700)
+                            self.page.click('text="🎲 SURPRISE ME"', timeout=2000)
+                            self.wait(700)
+                        if path == "/tools/3d-qr":
+                            self.page.fill('input.input--mono', "https://nihcas.example")
+                            self.wait(700)
+                    except Exception:
+                        pass
+                if name == "flow_12_v4_ux_polish":
+                    try:
+                        if path == "/":
+                            self.page.keyboard.down("Control")
+                            self.page.keyboard.press("k")
+                            self.page.keyboard.up("Control")
+                            self.wait(600)
+                            self.page.click('text="3D Balloon Text"', timeout=2000)
+                            self.wait(700)
+                        if path == "/tools/3d-text":
+                            self.page.click('text="SIMPLE"', timeout=2000)
+                            self.wait(500)
+                            self.page.click('text="PRO"', timeout=2000)
+                            self.wait(500)
+                            self.page.click('text="🎲 SURPRISE ME"', timeout=2000)
+                            self.wait(700)
+                            self.page.click('text="SHARE / EXPORT"', timeout=2000)
+                            self.wait(700)
+                            self.page.click('text="COPY IMAGE"', timeout=2000)
+                            self.wait(600)
                     except Exception:
                         pass
             self.page.wait_for_timeout(800)
@@ -498,9 +583,20 @@ class QA:
         mobile = sorted(SCREENS.glob("mobile_*.png"))
         tools = sorted(SCREENS.glob("desktop_tools_*.png")) or sorted(
             SCREENS.glob("desktop_*svg*") )[:8]
+        v4_tools = sorted(
+            [
+                *SCREENS.glob("desktop_tools_3d-cassette.png"),
+                *SCREENS.glob("desktop_tools_3d-capsule.png"),
+                *SCREENS.glob("desktop_tools_3d-ticket.png"),
+                *SCREENS.glob("desktop_tools_3d-polaroid.png"),
+                *SCREENS.glob("desktop_tools_3d-can.png"),
+                *SCREENS.glob("desktop_tools_3d-qr.png"),
+            ]
+        )
         self.contact_sheet("contact_sheet_desktop.png", desktop)
         self.contact_sheet("contact_sheet_mobile.png", mobile)
         self.contact_sheet("contact_sheet_tools.png", tools)
+        self.contact_sheet("contact_sheet_v4_20_tools.png", v4_tools)
 
 
 def main() -> int:

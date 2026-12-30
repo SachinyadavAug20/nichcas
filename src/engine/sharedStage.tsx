@@ -1,0 +1,736 @@
+import { useEffect, useRef, type CSSProperties } from 'react';
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { getMaterial, MATERIAL_MAP } from '../lib/materials';
+import type { MaterialDef } from '../lib/studioTypes';
+import type {
+  AspectGuide,
+  CameraSettings,
+  LightingSettings,
+  MaterialTuning,
+  MotionSettings,
+} from '../lib/studioTypes';
+import { clamp } from '../lib/utils';
+
+export interface StageCtx {
+  scene: THREE.Scene;
+  material: THREE.MeshPhysicalMaterial;
+  textures: Map<string, THREE.Texture>;
+  add: (mesh: THREE.Mesh) => void;
+  lighting: LightingSettings;
+}
+
+export interface SharedStageProps {
+  /** Increment this (from the tool) whenever geometry/material state changes enough to rebuild the scene. */
+  sceneKey: number;
+  build: (ctx: StageCtx) => THREE.Group;
+  materialId?: string;
+  tuning?: MaterialTuning;
+  lighting?: LightingSettings;
+  motion?: MotionSettings;
+  camera?: CameraSettings;
+  guide?: AspectGuide;
+  baseName?: string;
+  onReady?: (api: SharedStageApi) => void;
+  className?: string;
+}
+
+export interface SharedStageApi {
+  exportPng: (opts?: { transparent?: boolean; background?: string; peahenBadge?: boolean }) => Promise<Blob>;
+  copyPng: (opts?: { transparent?: boolean; background?: string; peahenBadge?: boolean }) => Promise<boolean>;
+  exportMp4: (opts?: { peahenBadge?: boolean }) => Promise<Blob>;
+  exportGlb: (compress?: boolean) => Promise<ArrayBuffer>;
+  redraw: () => void;
+  resize: (width: number, height: number) => void;
+  readonly canvas: HTMLCanvasElement;
+}
+
+const VIDEO_FPS = 60;
+const VIDEO_SIZE = 1080;
+const PNG_SIZE = 3840;
+
+const CAMERA_PRESETS: Record<CameraSettings['preset'], { theta: number; phi: number; zoom: number }> = {
+  hero: { theta: -0.58, phi: 1.22, zoom: 1.0 },
+  front: { theta: 0, phi: 1.48, zoom: 1.0 },
+  top: { theta: 0, phi: 0.2, zoom: 1.06 },
+  iso: { theta: 0.78, phi: 1.02, zoom: 1.02 },
+};
+
+const FILL_HEX: Record<LightingSettings['temp'], string> = {
+  neutral: '#dbe8ff',
+  warm: '#ffc47a',
+  cool: '#86d4ff',
+};
+const KEY_HEX: Record<LightingSettings['temp'], string> = {
+  neutral: '#fff7ef',
+  warm: '#ffe0b0',
+  cool: '#e8f4ff',
+};
+const RIM_HEX: Record<LightingSettings['temp'], string> = {
+  neutral: '#ff9bd6',
+  warm: '#ff9a5c',
+  cool: '#b497ff',
+};
+
+export const GUIDE_RATIOS: Record<Exclude<AspectGuide, 'none'>, number> = {
+  '16:9': 16 / 9,
+  '1:1': 1,
+  '9:16': 9 / 16,
+  '4:5': 4 / 5,
+};
+
+export const STAGE_MATERIALS: Array<{
+  id: MaterialDef['id'];
+  name: string;
+  category: MaterialDef['category'];
+  swatch: [string, string, string];
+}> = Object.values(MATERIAL_MAP).map((m) => ({
+  id: m.id,
+  name: m.name,
+  category: m.category,
+  swatch: m.swatch,
+}));
+
+function createPbrMaterial(def: MaterialDef, tuning: MaterialTuning): THREE.MeshPhysicalMaterial {
+  const isGlass = def.transmission > 0.02;
+  return new THREE.MeshPhysicalMaterial({
+    color: def.color,
+    metalness: clamp(tuning.metalness, 0, 1),
+    roughness: clamp(tuning.roughness, 0.02, 1),
+    clearcoat: clamp(tuning.clearcoat, 0, 1),
+    clearcoatRoughness: def.clearcoatRoughness,
+    iridescence: clamp(tuning.iridescence, 0, 1),
+    iridescenceIOR: def.iridescenceIOR,
+    transmission: def.transmission,
+    thickness: def.thickness,
+    ior: def.ior,
+    envMapIntensity: def.envMapIntensity,
+    emissive: new THREE.Color(def.emissive),
+    emissiveIntensity: def.emissiveIntensity,
+    sheen: def.sheen,
+    sheenColor: new THREE.Color('#ffd7ec'),
+    sheenRoughness: 0.55,
+    transparent: isGlass,
+    opacity: 1,
+    side: THREE.DoubleSide,
+  });
+}
+
+function loadTexture(url: string): Promise<THREE.Texture> {
+  return new Promise((resolve, reject) => {
+    const loader = new THREE.TextureLoader();
+    loader.load(url, (tex) => { tex.colorSpace = THREE.SRGBColorSpace; resolve(tex); }, undefined, reject);
+  });
+}
+
+function drawPeahenBadge(ctx: CanvasRenderingContext2D, x: number, y: number, size: number): void {
+  const rows = [
+    '................',
+    '.....#.#.#......',
+    '......###.......',
+    '.....#####......',
+    '......###.......',
+    '......###.......',
+    '.....#####......',
+    '....#######.....',
+    '...#########....',
+    '..###########...',
+    '.#############..',
+    '..############..',
+    '...##########...',
+    '....###..###....',
+    '.....#....#.....',
+    '....##....##....',
+  ];
+  const cell = size / 16;
+  ctx.fillStyle = '#ffe500';
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = Math.max(0.5, cell * 0.08);
+  rows.forEach((row, ry) => {
+    [...row].forEach((ch, cx) => {
+      if (ch === '#') {
+        const px = x + cx * cell;
+        const py = y + ry * cell;
+        ctx.fillRect(px, py, cell, cell);
+        ctx.strokeRect(px, py, cell, cell);
+      }
+    });
+  });
+}
+
+function guideCss(guide: string): CSSProperties {
+  const ratio = GUIDE_RATIOS[guide as keyof typeof GUIDE_RATIOS];
+  if (!ratio) return {};
+  return {
+    width: `min(86cqw, calc(80cqh * ${ratio}))`,
+    aspectRatio: `${ratio}`,
+  };
+}
+
+export function SharedStage({
+  sceneKey,
+  build,
+  materialId = 'bubblegum-chrome',
+  tuning,
+  lighting = {
+    key: 1.5,
+    fill: 0.8,
+    rim: 1.2,
+    temp: 'neutral' as const,
+    tone: 'agx' as const,
+  },
+  motion = { type: 'spin', duration: 6, playing: true },
+  camera = { lens: 42, projection: 'perspective' as const, preset: 'hero' as const, guide: 'none' as const },
+  guide = 'none',
+  baseName = 'nihcas',
+  onReady,
+  className,
+}: SharedStageProps) {
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const apiRef = useRef<SharedStageApi | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const buildRef = useRef(build);
+  buildRef.current = build;
+  const propsRef = useRef({ materialId, tuning, lighting, motion, camera, guide, baseName });
+  propsRef.current = { materialId, tuning, lighting, motion, camera, guide, baseName };
+
+  // ── Scene lifecycle: rebuilt whenever sceneKey changes ───────────────
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const wrapper = wrapperRef.current;
+    if (!canvas || !wrapper) return;
+
+    const def = getMaterial(propsRef.current.materialId);
+    const baseTuning = propsRef.current.tuning ?? {
+      roughness: 0.14,
+      metalness: 1,
+      clearcoat: 0.6,
+      iridescence: 0.2,
+    };
+    const material = createPbrMaterial(def, baseTuning);
+    const textures = new Map<string, THREE.Texture>();
+
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: true,
+      powerPreference: 'high-performance',
+      preserveDrawingBuffer: true,
+    });
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = propsRef.current.lighting.tone === 'neutral' ? THREE.NeutralToneMapping : THREE.AgXToneMapping;
+    renderer.toneMappingExposure = 1.0;
+    renderer.setClearColor(0x000000, 0);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+    const scene = new THREE.Scene();
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    pmrem.compileEquirectangularShader();
+
+    const fov = (() => {
+      const lens = propsRef.current.camera.lens;
+      return (2 * Math.atan(36 / (2 * Math.max(12, lens))) * 180) / Math.PI;
+    })();
+    const perspectiveCamera = new THREE.PerspectiveCamera(fov, 1, 0.1, 80);
+    const orthoCamera = new THREE.OrthographicCamera(-3, 3, 3, -3, 0.1, 80);
+    let activeCamera: THREE.Camera =
+      propsRef.current.camera.projection === 'ortho' ? orthoCamera : perspectiveCamera;
+
+    const controls = new OrbitControls(activeCamera, canvas);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.085;
+    controls.enablePan = false;
+    controls.rotateSpeed = 0.82;
+    controls.zoomSpeed = 0.75;
+    controls.minDistance = 3.6;
+    controls.maxDistance = 22;
+    controls.minPolarAngle = 0.06;
+    controls.maxPolarAngle = Math.PI - 0.06;
+    controls.autoRotateSpeed = 1.1;
+
+    const keyLight = new THREE.DirectionalLight('#ffffff', 3);
+    const fillLight = new THREE.DirectionalLight('#ffffff', 1.5);
+    const rimLight = new THREE.DirectionalLight('#ff9bd6', 2);
+    const hemiLight = new THREE.HemisphereLight('#ffffff', '#3a235c', 0.55);
+    keyLight.position.set(-4.5, 5, 6);
+    fillLight.position.set(5.5, 1.2, 5);
+    rimLight.position.set(0.5, 3.6, -6);
+    scene.add(keyLight, fillLight, rimLight, hemiLight);
+
+    const modelRoot = new THREE.Group();
+    const motionGroup = new THREE.Group();
+    const meshGroup = new THREE.Group();
+    motionGroup.add(meshGroup);
+    modelRoot.add(motionGroup);
+    scene.add(modelRoot);
+
+    let envTarget: THREE.WebGLRenderTarget | null = null;
+    let meshes: THREE.Mesh[] = [];
+    let lastFrame = 0;
+    let motionTime = 0;
+    let interacting = false;
+    let interactionSettleAt = 0;
+    let cameraTween: { elapsed: number; duration: number; from: any; to: any } | null = null;
+    let dirty = true;
+    let exporting = false;
+    let visible = true;
+    let cssWidth = 1;
+    let cssHeight = 1;
+
+    const ctx: StageCtx = {
+      scene,
+      material,
+      textures,
+      add: (mesh) => {
+        meshGroup.add(mesh);
+        meshes.push(mesh);
+      },
+      lighting: propsRef.current.lighting,
+    };
+
+    // Build tool geometry.
+    try {
+      const root = buildRef.current(ctx);
+      scene.add(root);
+    } catch (err) {
+      console.warn('NIHCAS stage build failed:', err);
+    }
+
+    function applyLighting() {
+      const p = propsRef.current;
+      const light = p.lighting;
+      keyLight.color.set(KEY_HEX[light.temp]);
+      fillLight.color.set(FILL_HEX[light.temp]);
+      rimLight.color.set(RIM_HEX[light.temp]);
+      keyLight.intensity = 0.25 + light.key * 2.2;
+      fillLight.intensity = 0.15 + light.fill * 1.45;
+      rimLight.intensity = 0.2 + light.rim * 2.6;
+      hemiLight.intensity = 0.35 + light.fill * 0.4;
+      hemiLight.color.set(light.temp === 'warm' ? '#ffe4c4' : light.temp === 'cool' ? '#cfe8ff' : '#ffffff');
+      hemiLight.groundColor.set(light.temp === 'warm' ? '#4a2a3a' : '#2d1a4d');
+      renderer.toneMapping = light.tone === 'neutral' ? THREE.NeutralToneMapping : THREE.AgXToneMapping;
+      bakeEnvironment();
+      dirty = true;
+    }
+
+    function bakeEnvironment() {
+      const light = propsRef.current.lighting;
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color('#241338');
+      const panels: Array<{ hex: string; intensity: number; w: number; h: number; x: number; y: number; z: number }> = [
+        { hex: KEY_HEX[light.temp], intensity: 2.4 * light.key + 0.4, w: 5.5, h: 4.2, x: -4.6, y: 4.2, z: 5.6 },
+        { hex: FILL_HEX[light.temp], intensity: 1.7 * light.fill + 0.15, w: 4.8, h: 4.6, x: 5.6, y: 1.3, z: 4.4 },
+        { hex: RIM_HEX[light.temp], intensity: 2.3 * light.rim + 0.3, w: 6.4, h: 1.8, x: 0.4, y: 3.3, z: -5.6 },
+        { hex: '#ffffff', intensity: 2.4 + light.key * 0.8, w: 0.7, h: 4.4, x: -5.0, y: 2.4, z: 1.6 },
+        { hex: RIM_HEX[light.temp], intensity: 1.9 * light.rim, w: 0.8, h: 3.8, x: 5.2, y: 2.2, z: -2.0 },
+        { hex: '#6f4bb0', intensity: 0.55 + light.fill * 0.35, w: 12, h: 12, x: 0, y: -4.8, z: 0 },
+        { hex: '#ffe500', intensity: 0.45 + light.key * 0.35, w: 1.4, h: 1.4, x: 3.2, y: -1.8, z: 4.8 },
+      ];
+      for (const panel of panels) {
+        const mesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(panel.w, panel.h),
+          new THREE.MeshBasicMaterial({
+            color: new THREE.Color(panel.hex).multiplyScalar(panel.intensity),
+            side: THREE.DoubleSide,
+            toneMapped: false,
+          }),
+        );
+        mesh.position.set(panel.x, panel.y, panel.z);
+        mesh.lookAt(0, 0, 0);
+        envScene.add(mesh);
+      }
+      const nextTarget = pmrem.fromScene(envScene, 0.035, 0.1, 60);
+      if (envTarget) envTarget.dispose();
+      envTarget = nextTarget;
+      scene.environment = nextTarget.texture;
+      envScene.traverse((object) => {
+        if (object instanceof THREE.Mesh) {
+          object.geometry.dispose();
+          (object.material as THREE.Material).dispose();
+        }
+      });
+      dirty = true;
+    }
+
+    function baseDistance(): number {
+      const lens = propsRef.current.camera.lens;
+      const fov = THREE.MathUtils.degToRad((2 * Math.atan(36 / (2 * Math.max(12, lens))) * 180) / Math.PI);
+      return clamp((2.3 / Math.sin(fov / 2)) * 1.14, 4.4, 17);
+    }
+
+    function updateCameraProjection() {
+      const lens = propsRef.current.camera.lens;
+      const fov = (2 * Math.atan(36 / (2 * Math.max(12, lens))) * 180) / Math.PI;
+      const aspect = cssWidth / Math.max(1, cssHeight);
+      if (perspectiveCamera) {
+        (perspectiveCamera as THREE.PerspectiveCamera).fov = fov;
+        perspectiveCamera.aspect = aspect;
+        perspectiveCamera.updateProjectionMatrix();
+      }
+      const frustumHeight = 2 * baseDistance() * Math.tan(THREE.MathUtils.degToRad(fov / 2)) * 0.92;
+      orthoCamera.top = frustumHeight / 2;
+      orthoCamera.bottom = -frustumHeight / 2;
+      orthoCamera.left = (-frustumHeight / 2) * aspect;
+      orthoCamera.right = (frustumHeight / 2) * aspect;
+      orthoCamera.updateProjectionMatrix();
+    }
+
+    function applyCamera() {
+      const p = propsRef.current;
+      const nextCamera = p.camera.projection === 'ortho' ? orthoCamera : perspectiveCamera;
+      const angles = CAMERA_PRESETS[p.camera.preset];
+      const targetRadius = baseDistance() * angles.zoom;
+      const current = new THREE.Spherical().setFromVector3(activeCamera.position);
+      let toTheta = angles.theta;
+      while (toTheta - current.theta > Math.PI) toTheta -= Math.PI * 2;
+      while (toTheta - current.theta < -Math.PI) toTheta += Math.PI * 2;
+      cameraTween = {
+        elapsed: 0,
+        duration: 0.42,
+        from: { radius: current.radius, phi: current.phi, theta: current.theta },
+        to: { radius: targetRadius, phi: angles.phi, theta: toTheta },
+      };
+      if (nextCamera instanceof THREE.OrthographicCamera) (nextCamera as THREE.OrthographicCamera).zoom = 1;
+      activeCamera = nextCamera;
+      controls.object = nextCamera;
+      updateCameraProjection();
+      dirty = true;
+    }
+
+    function applyMotion(progress: number) {
+      const p = ((progress % 1) + 1) % 1;
+      const twoPi = Math.PI * 2;
+      motionGroup.position.set(0, 0, 0);
+      motionGroup.rotation.set(0, 0, 0);
+      switch (propsRef.current.motion.type) {
+        case 'spin':
+          motionGroup.rotation.y = p * twoPi;
+          break;
+        case 'bob':
+          motionGroup.position.y = Math.sin(p * twoPi) * 0.18;
+          break;
+        case 'pendulum':
+          motionGroup.rotation.z = Math.sin(p * twoPi) * 0.3;
+          break;
+        case 'spinBob':
+          motionGroup.rotation.y = p * twoPi;
+          motionGroup.position.y = Math.sin(p * twoPi * 2) * 0.12;
+          break;
+        default:
+          break;
+      }
+    }
+
+    function renderOnce(now: number, advance: boolean) {
+      const p = propsRef.current;
+      const dt = lastFrame ? Math.min(0.06, (now - lastFrame) / 1000) : 0;
+      lastFrame = now;
+      if (cameraTween) {
+        cameraTween.elapsed += dt;
+        const progress = clamp(cameraTween.elapsed / Math.max(0.001, cameraTween.duration), 0, 1);
+        const f = 1 - Math.pow(1 - progress, 3);
+        const sph = new THREE.Spherical(
+          THREE.MathUtils.lerp(cameraTween.from.radius, cameraTween.to.radius, f),
+          THREE.MathUtils.lerp(cameraTween.from.phi, cameraTween.to.phi, f),
+          THREE.MathUtils.lerp(cameraTween.from.theta, cameraTween.to.theta, f),
+        );
+        activeCamera.position.setFromSpherical(sph).add(controls.target);
+        activeCamera.lookAt(controls.target);
+        if (progress >= 1) {
+          cameraTween = null;
+          controls.update();
+        }
+      } else {
+        controls.update();
+      }
+      if (advance && p.motion.playing && !exporting) {
+        motionTime = (motionTime + dt) % Math.max(0.1, p.motion.duration);
+      }
+      applyMotion(motionTime / Math.max(0.1, p.motion.duration));
+      renderer.render(scene, activeCamera);
+      dirty = false;
+      lastFrame = now;
+    }
+
+    function tick(now: number) {
+      rafRef.current = null;
+      if (!visible) return;
+      renderOnce(now, true);
+      const spinning = !exporting && propsRef.current.motion.playing && propsRef.current.motion.type !== 'none';
+      const settling = performance.now() < interactionSettleAt;
+      const tweening = cameraTween !== null;
+      if (!exporting && (spinning || interacting || settling || tweening || dirty)) {
+        rafRef.current = requestAnimationFrame(tick);
+      } else {
+        lastFrame = 0;
+      }
+    }
+
+    function startLoop() {
+      if (rafRef.current !== null || !visible || exporting) return;
+      lastFrame = 0;
+      rafRef.current = requestAnimationFrame(tick);
+    }
+
+    function resize(width: number, height: number) {
+      cssWidth = Math.max(1, Math.floor(width));
+      cssHeight = Math.max(1, Math.floor(height));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(cssWidth, cssHeight, false);
+      updateCameraProjection();
+      dirty = true;
+      startLoop();
+    }
+
+    // ── Export ─────────────────────────────────────────────────────────
+    function beginExport(width: number, height: number, opaque: boolean, background: string) {
+      exporting = true;
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      renderer.setPixelRatio(1);
+      renderer.setSize(width, height, false);
+      updateCameraProjection();
+      scene.background = opaque ? new THREE.Color(background) : null;
+      renderer.setClearColor(opaque ? new THREE.Color(background) : 0x000000, opaque ? 1 : 0);
+      renderer.render(scene, activeCamera);
+    }
+
+    function endExport() {
+      scene.background = null;
+      renderer.setClearColor(0x000000, 0);
+      exporting = false;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(cssWidth, cssHeight, false);
+      updateCameraProjection();
+      dirty = true;
+      lastFrame = 0;
+      startLoop();
+    }
+
+    async function exportPng(opts: { transparent?: boolean; background?: string; peahenBadge?: boolean } = {}) {
+      const transparent = opts.transparent ?? false;
+      const background = opts.background ?? '#1a0d2e';
+      const badge = opts.peahenBadge ?? false;
+      const w = PNG_SIZE;
+      const h = PNG_SIZE;
+      beginExport(w, h, !transparent, background);
+      try {
+        applyMotion(motionTime / Math.max(0.1, propsRef.current.motion.duration));
+        renderer.render(scene, activeCamera);
+        if (badge) {
+          const ctx2d = canvas!.getContext('2d');
+          if (ctx2d) {
+            ctx2d.save();
+            drawPeahenBadge(ctx2d, w - 70, h - 70, 60);
+            ctx2d.restore();
+          }
+        }
+        const blob = await new Promise<Blob | null>((resolve) => canvas!.toBlob(resolve, 'image/png'));
+        if (!blob) throw new Error('The browser could not encode this PNG.');
+        return blob;
+      } finally {
+        endExport();
+      }
+    }
+
+    async function copyPng(opts: { transparent?: boolean; background?: string; peahenBadge?: boolean } = {}) {
+      try {
+        const blob = await exportPng(opts);
+        await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    async function exportGlb(compress = false) {
+      exporting = true;
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      const exporter = new GLTFExporter();
+      try {
+        const visibleMeshes = meshes.filter((m) => m.visible);
+        if (visibleMeshes.length === 0) throw new Error('Add at least one visible shape before exporting.');
+        const result = await exporter.parseAsync(meshGroup, {
+          binary: true,
+          onlyVisible: true,
+          truncateDrawRange: true,
+        });
+        if (!(result instanceof ArrayBuffer)) throw new Error('GLB export failed.');
+        let buffer = result;
+        if (compress) {
+          try {
+            const { compressGlb } = await import('../lib/glb');
+            const compressed = await compressGlb(buffer);
+            if (compressed.byteLength > 0 && compressed.byteLength < buffer.byteLength) buffer = compressed;
+          } catch {
+            // keep uncompressed
+          }
+        }
+        return buffer;
+      } finally {
+        exporting = false;
+        dirty = true;
+        lastFrame = 0;
+        startLoop();
+      }
+    }
+
+    async function exportMp4(opts: { peahenBadge?: boolean } = {}) {
+      const badge = opts.peahenBadge ?? false;
+      beginExport(VIDEO_SIZE, VIDEO_SIZE, true, '#1a0d2e');
+      const duration = Math.max(0.1, propsRef.current.motion.duration);
+      const totalFrames = Math.max(1, Math.round(duration * VIDEO_FPS));
+      try {
+        const hasWebCodecs = typeof window !== 'undefined' && 'VideoEncoder' in window && 'VideoFrame' in window;
+        if (hasWebCodecs) {
+          const { Output, Mp4OutputFormat, BufferTarget, CanvasSource, Quality } = await import('mediabunny');
+          const target = new BufferTarget();
+          const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target });
+          const source = new CanvasSource(canvas!, {
+            codec: 'avc',
+            quality: new Quality({ bitrate: 9_000_000 }),
+            keyFrameInterval: 2,
+          });
+          output.addVideoTrack(source, { frameRate: VIDEO_FPS });
+          await output.start();
+          for (let frame = 0; frame < totalFrames; frame += 1) {
+            const time = frame / VIDEO_FPS;
+            const normalized = ((time / duration) % 1 + 1) % 1;
+            applyMotion(normalized);
+            renderer.render(scene, activeCamera);
+            if (badge && frame === 0) {
+              const ctx2d = canvas!.getContext('2d');
+              if (ctx2d) {
+                ctx2d.save();
+                drawPeahenBadge(ctx2d, VIDEO_SIZE - 70, VIDEO_SIZE - 70, 60);
+                ctx2d.restore();
+              }
+            }
+            await source.add(time, 1 / VIDEO_FPS);
+          }
+          source.close();
+          await output.finalize();
+          const buffer = target.buffer;
+          if (!buffer) throw new Error('The video encoder returned an empty file.');
+          return new Blob([buffer], { type: 'video/mp4' });
+        }
+        const mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((t) =>
+          typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(t),
+        );
+        if (!mime || typeof canvas!.captureStream !== 'function') {
+          throw new Error('This browser cannot record video.');
+        }
+        const stream = canvas!.captureStream(0);
+        const track = stream.getVideoTracks()[0] as CanvasCaptureMediaStreamTrack | undefined;
+        if (!track) throw new Error('The browser refused to capture the viewport for video.');
+        const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 9_000_000 });
+        const chunks: Blob[] = [];
+        recorder.ondataavailable = (event) => {
+          if (event.data && event.data.size > 0) chunks.push(event.data);
+        };
+        const finished = new Promise<Blob>((resolve, reject) => {
+          recorder.onstop = () => resolve(new Blob(chunks, { type: mime.split(';')[0] || 'video/webm' }));
+          recorder.onerror = () => reject(new Error('The browser recorder failed while capturing the loop.'));
+        });
+        recorder.start();
+        for (let frame = 0; frame < totalFrames; frame += 1) {
+          const time = frame / VIDEO_FPS;
+          const normalized = ((time / duration) % 1 + 1) % 1;
+          applyMotion(normalized);
+          renderer.render(scene, activeCamera);
+          track.requestFrame?.();
+          await new Promise((resolve) => setTimeout(resolve, 1000 / VIDEO_FPS));
+        }
+        recorder.stop();
+        return await finished;
+      } finally {
+        endExport();
+      }
+    }
+
+    const rect = wrapper.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) resize(rect.width, rect.height);
+
+    applyLighting();
+    applyCamera();
+
+    const resizeObserver = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (!entry) return;
+      const { width, height } = entry.contentRect;
+      if (width > 0 && height > 0) resize(width, height);
+    });
+    resizeObserver.observe(wrapper);
+
+    controls.addEventListener('change', () => {
+      interacting = true;
+      interactionSettleAt = performance.now() + 700;
+      dirty = true;
+      startLoop();
+    });
+    controls.addEventListener('start', () => {
+      interacting = true;
+      startLoop();
+    });
+
+    startLoop();
+
+    const api: SharedStageApi = {
+      exportPng,
+      copyPng,
+      exportMp4,
+      exportGlb,
+      redraw: () => {
+        dirty = true;
+        startLoop();
+      },
+      resize,
+      get canvas() {
+        return canvas;
+      },
+    };
+    apiRef.current = api;
+    onReady?.(api);
+
+    return () => {
+      resizeObserver.disconnect();
+      controls.dispose();
+      meshes.forEach((m) => m.geometry.dispose());
+      material.dispose();
+      envTarget?.dispose();
+      pmrem.dispose();
+      renderer.dispose();
+      textures.forEach((t) => t.dispose());
+      rafRef.current !== null && cancelAnimationFrame(rafRef.current);
+    };
+  }, [sceneKey]);
+
+  // Non-geometry prop changes just flag a redraw.
+  useEffect(() => {
+    apiRef.current?.redraw();
+  }, [materialId, tuning, lighting, motion, camera, guide]);
+
+  const css = guideCss(guide);
+  return (
+    <div
+      ref={wrapperRef}
+      className={className}
+      style={{ position: 'relative', width: '100%', height: '100%', minHeight: 260, ...css } as CSSProperties }
+    >
+      <canvas ref={canvasRef} className="shared-stage__canvas" aria-label="3D stage" />
+      {guide !== 'none' && (
+        <div className="shared-stage__guide" style={css} aria-hidden="true">
+          <span>{guide.toUpperCase()} SAFE FRAME</span>
+        </div>
+      )}
+    </div>
+  );
+}
+

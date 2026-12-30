@@ -56,7 +56,7 @@ export interface LightingSettings {
 
 export type CameraProjection = 'perspective' | 'ortho';
 export type CameraPreset = 'hero' | 'front' | 'top' | 'iso';
-export type AspectGuide = 'none' | '16:9' | '1:1' | '9:16';
+export type AspectGuide = 'none' | '16:9' | '1:1' | '9:16' | '4:5';
 
 export interface CameraSettings {
   /** Focal length in millimetres, 24 – 85. */

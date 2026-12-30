@@ -46,6 +46,7 @@ export const GUIDE_RATIOS: Record<Exclude<AspectGuide, 'none'>, number> = {
   '16:9': 16 / 9,
   '1:1': 1,
   '9:16': 9 / 16,
+  '4:5': 4 / 5,
 };
 
 export interface SceneInitOptions {

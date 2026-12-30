@@ -48,6 +48,7 @@ const RATIO_VALUES: Record<AspectGuide, number> = {
   '16:9': GUIDE_RATIOS['16:9'],
   '1:1': 1,
   '9:16': GUIDE_RATIOS['9:16'],
+  '4:5': GUIDE_RATIOS['4:5'],
 };
 
 export function Svg3DViewport({

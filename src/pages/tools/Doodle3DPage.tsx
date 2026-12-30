@@ -203,7 +203,7 @@ export function Doodle3DPage() {
   const [peahenBadge, setPeahenBadge] = useState(false);
   const [sceneKey, setSceneKey] = useState(0);
   const [drawing, setDrawing] = useState(false);
-  const [overrideSvg, setOverrideSvg] = useState<string | null>(null);
+  const [overrideSvg, setOverrideSvg] = useState<string | null>(DOODLES[0].svg);
 
   const material = useMemo(() => STAGE_MATERIALS.find((m) => m.id === materialId) ?? STAGE_MATERIALS[0], [materialId]);
 
@@ -280,6 +280,7 @@ export function Doodle3DPage() {
 
   const clearStrokes = useCallback(() => {
     setStrokes([]);
+    setOverrideSvg(null);
     setSceneKey((k) => k + 1);
   }, []);
 

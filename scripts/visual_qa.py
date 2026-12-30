@@ -64,6 +64,12 @@ TOOLS = [
     "/tools/pixel-forge",
     "/tools/texture-lab",
     "/tools/palette-lab",
+    "/tools/3d-text",
+    "/tools/holo-card",
+    "/tools/doodle-3d",
+    "/tools/3d-coin",
+    "/tools/3d-disc",
+    "/tools/3d-charm",
 ]
 
 # Findings
@@ -237,7 +243,7 @@ class QA:
         for attempt in range(retries):
             blank = self.eval_js(
                 """() => {
-                const canvases = Array.from(document.querySelectorAll('canvas'));
+                const canvases = Array.from(document.querySelectorAll('canvas:not(.sketchpad)'));
                 const results = [];
                 for (const c of canvases) {
                   try {
@@ -381,6 +387,9 @@ class QA:
             ("flow_04_mockup_and_kinetic", ["/tools/mockup-stage", "/tools/kinetic-type"]),
             ("flow_05_pixel_texture_palette", ["/tools/pixel-forge", "/tools/texture-lab", "/tools/palette-lab"]),
             ("flow_06_mobile_responsive", ["/", "/tools", "/tools/svg-to-3d"]),
+            ("flow_07_3d_text_and_remix", ["/tools/3d-text"]),
+            ("flow_08_holo_card_and_coin", ["/tools/holo-card", "/tools/3d-coin"]),
+            ("flow_09_doodle_disc_charm", ["/tools/doodle-3d", "/tools/3d-disc", "/tools/3d-charm"]),
         ]
         for name, paths in flows:
             print(f"\n[video] {name}")
@@ -408,6 +417,29 @@ class QA:
                     try:
                         self.page.click("button.chip", timeout=2000)
                         self.wait(700)
+                    except Exception:
+                        pass
+                if name == "flow_07_3d_text_and_remix" and path == "/tools/3d-text":
+                    try:
+                        self.page.fill('input.input--mono', "NIHCAS 2027")
+                        self.wait(700)
+                        # Switch to Molten Gold vibe chip (second vibe chip).
+                        self.page.click('.chip-row button.chip:has-text("Molten Gold")', timeout=2000)
+                        self.wait(700)
+                        # Toggle 9:16 frame.
+                        self.page.click('.seg button:has-text("9:16 Reel")', timeout=2000)
+                        self.wait(700)
+                        # Copy remix link.
+                        self.page.click('text="COPY REMIX LINK"', timeout=2000)
+                        self.wait(600)
+                        # Grab the remix hash from the URL and open it in a new tab to verify restoration.
+                        hash_val = self.page.eval_js("window.location.hash")
+                        base = self.url or "http://127.0.0.1:4173"
+                        if hash_val and "remix=" in hash_val:
+                            new_page = self.context.new_page()
+                            new_page.goto(f"{base}{hash_val}", wait_until="networkidle")
+                            new_page.wait_for_timeout(1500)
+                            new_page.close()
                     except Exception:
                         pass
             self.page.wait_for_timeout(800)

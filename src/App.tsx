@@ -28,6 +28,9 @@ import { PaletteLabPage } from './pages/tools/PaletteLabPage';
 import { Text3DPage } from './pages/tools/Text3DPage';
 import { HoloCardPage } from './pages/tools/HoloCardPage';
 import { Doodle3DPage } from './pages/tools/Doodle3DPage';
+import { Coin3DPage } from './pages/tools/Coin3DPage';
+import { Vinyl3DPage } from './pages/tools/Vinyl3DPage';
+import { Charm3DPage } from './pages/tools/Charm3DPage';
 import DesktopPage from './pages/tools/DesktopPage';
 import { ShowcasePage, ShowcaseDetailPage, CreatorPage } from './pages/community/ShowcasePages';
 import PresetsPage from './pages/community/PresetsPage';
@@ -111,6 +114,9 @@ export function App() {
           <Route path="/tools/3d-text" element={<Text3DPage />} />
           <Route path="/tools/holo-card" element={<HoloCardPage />} />
           <Route path="/tools/doodle-3d" element={<Doodle3DPage />} />
+          <Route path="/tools/3d-coin" element={<Coin3DPage />} />
+          <Route path="/tools/3d-disc" element={<Vinyl3DPage />} />
+          <Route path="/tools/3d-charm" element={<Charm3DPage />} />
           <Route path="/desktop" element={<DesktopPage />} />
 
           <Route path="/showcase" element={<ShowcasePage />} />

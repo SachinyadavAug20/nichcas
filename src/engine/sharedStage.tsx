@@ -94,6 +94,51 @@ export const BACKDROP_COLORS: Record<StudioBackdrop, { bg: string; glow: string;
   transparent: { bg: 'transparent', glow: 'transparent', grid: 'transparent' },
 };
 
+/**
+ * Normalize a freshly built 3D object so it always frames correctly:
+ * 1. Recenters geometry at (0, 0, 0) with the bottom resting just above the contact-shadow plane.
+ * 2. Uniformly scales so the largest dimension equals 2.6 world units (keeps huge SVG/text
+ *    meshes from exploding the camera).
+ * 3. Sets the camera distance from the object's bounding sphere + camera FOV so the object
+ *    fills `fill` of the frame, and resets OrbitControls target to the origin.
+ *
+ * Call this after every mesh build/update so interaction never throws the model out of frame.
+ */
+export function normalizeAndFitObject(
+  root: THREE.Object3D,
+  camera: THREE.Camera,
+  controls: OrbitControls,
+  fill = 0.62,
+): void {
+  const box = new THREE.Box3().setFromObject(root);
+  if (box.isEmpty()) return;
+
+  // Recenter so the object sits at the origin, bottom near the contact-shadow plane.
+  const center = box.getCenter(new THREE.Vector3());
+  root.position.set(-center.x, -center.y, -center.z);
+
+  // Uniformly scale so the largest dimension equals 2.6 world units.
+  const size = box.getSize(new THREE.Vector3());
+  const maxDim = Math.max(size.x, size.y, size.z, 0.0001);
+  root.scale.setScalar(2.6 / maxDim);
+
+  // Recompute bounding sphere after recentering/scale for the camera distance.
+  box.setFromObject(root);
+  const sphere = box.getBoundingSphere(new THREE.Sphere());
+  const radius = Math.max(sphere.radius, 0.0001);
+
+  // Exact camera distance from fov so the sphere fills `fill` of the vertical frame.
+  const persp = camera as THREE.PerspectiveCamera;
+  const fovRad = THREE.MathUtils.degToRad(persp.fov);
+  const dist = clamp((radius / Math.sin(fovRad / 2)) * (1 / fill), 4.4, 22);
+
+  controls.target.set(0, 0, 0);
+  const current = new THREE.Spherical().setFromVector3(persp.position);
+  persp.position.setFromSpherical(new THREE.Spherical(dist, current.phi, current.theta));
+  persp.lookAt(0, 0, 0);
+  controls.update();
+}
+
 /** Soft grounded contact shadow drawn beneath the model so it feels physically weighted. */
 function makeContactShadow(): THREE.Mesh {
   const canvas = document.createElement('canvas');
@@ -357,9 +402,10 @@ export function SharedStage({
     };
 
     // Build tool geometry.
+    let root: THREE.Group | null = null;
     try {
-      const root = buildRef.current(ctx);
-      scene.add(root);
+      root = buildRef.current(ctx);
+      if (root) scene.add(root);
     } catch (err) {
       console.warn('NIHCAS stage build failed:', err);
     }
@@ -732,6 +778,13 @@ export function SharedStage({
 
     applyLighting();
     applyCamera();
+
+    // Fit the camera to the built mesh so it never vanishes off-screen after interaction.
+    if (root) {
+      normalizeAndFitObject(root, activeCamera, controls, 0.62);
+      cameraTween = null; // hold the fitted framing; don't let the preset tween pull it away
+      dirty = true;
+    }
 
     const resizeObserver = new ResizeObserver((entries) => {
       const entry = entries[0];

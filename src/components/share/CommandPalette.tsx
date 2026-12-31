@@ -34,7 +34,11 @@ const COMMANDS: CommandItem[] = [
     label: '3D Holo Card',
     hint: 'Drop a photo, mint a foil card',
     to: '/tools/holo-card',
-    icon: <span className="command-icon command-icon--card">🃏</span>,
+    icon: (
+      <span className="command-icon command-icon--card" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 24 24"><rect x="2" y="4" width="12" height="16" rx="2" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/><circle cx="5" cy="8" r="1.5" fill="#ffe500"/><circle cx="9" cy="14" r="1.5" fill="#ff7eb6"/></svg>
+      </span>
+    ),
     kicker: 'TOOL 10',
   },
   {
@@ -42,7 +46,11 @@ const COMMANDS: CommandItem[] = [
     label: 'Doodle → 3D',
     hint: 'Draw and inflate your strokes',
     to: '/tools/doodle-3d',
-    icon: <span className="command-icon command-icon--doodle">✏</span>,
+    icon: (
+      <span className="command-icon command-icon--doodle" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 24 24"><path d="M3 19.5 L16.5 3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><path d="M21 15 L16.5 10.5 L18 9" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+      </span>
+    ),
     kicker: 'TOOL 11',
   },
   {
@@ -50,7 +58,11 @@ const COMMANDS: CommandItem[] = [
     label: '3D Spinning Coin',
     hint: 'Mint a reeded-edge medal',
     to: '/tools/3d-coin',
-    icon: <span className="command-icon command-icon--coin">🪙</span>,
+    icon: (
+      <span className="command-icon command-icon--coin" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="currentColor" stroke="currentColor" strokeWidth="2"/><path d="M8 12 L16 12 M9.5 12 L14.5 12" fill="none" stroke="currentColor" strokeWidth="1.5" opacity="0.6"/></svg>
+      </span>
+    ),
     kicker: 'TOOL 12',
   },
   {
@@ -58,7 +70,11 @@ const COMMANDS: CommandItem[] = [
     label: '3D Vinyl & CD',
     hint: 'Spin a record or Y2K jewel case',
     to: '/tools/3d-disc',
-    icon: <span className="command-icon command-icon--disc">💿</span>,
+    icon: (
+      <span className="command-icon command-icon--disc" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" strokeWidth="1" opacity="0.5"/><path d="M12 3 L12 21 M3 12 L21 12" fill="none" stroke="currentColor" strokeWidth="1" opacity="0.4"/></svg>
+      </span>
+    ),
     kicker: 'TOOL 13',
   },
   {
@@ -66,7 +82,11 @@ const COMMANDS: CommandItem[] = [
     label: '3D Puffy Keychain',
     hint: 'Wrap an icon in acrylic',
     to: '/tools/3d-charm',
-    icon: <span className="command-icon command-icon--charm">🔗</span>,
+    icon: (
+      <span className="command-icon command-icon--charm" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 24 24"><path d="M13 7 L18 12 L13 17" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/><path d="M13 7 L17 7 L17 11" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/><path d="M13 17 L17 17 L17 13" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+      </span>
+    ),
     kicker: 'TOOL 14',
   },
   {
@@ -230,7 +250,13 @@ export function CommandPalette({ open, onClose, onRandomTool }: CommandPalettePr
               )}
               {query.trim() === '' && onRandomTool && (
                 <button type="button" className="command-palette__random-item" onClick={openRandom}>
-                  <Zap size={13} aria-hidden="true" /> 🎲 OPEN RANDOM TOOL
+                  <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" style={{ display: 'block', marginRight: '6px' }}>
+                    <rect x="2" y="2" width="20" height="20" rx="4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+                    <circle cx="7" cy="7" r="1.1" fill="currentColor" />
+                    <circle cx="17" cy="17" r="1.1" fill="currentColor" />
+                    <circle cx="12" cy="12" r="1.1" fill="currentColor" />
+                  </svg>
+                  OPEN RANDOM TOOL
                 </button>
               )}
             </div>

@@ -3,6 +3,7 @@ import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { MenuBar } from './components/chrome/MenuBar';
 import { Toaster } from './components/chrome/Toaster';
 import { CommandPalette } from './components/share/CommandPalette';
+import { MinimizedDock } from './components/share/MinimizedDock';
 import { ScrollToTop } from './lib/hooks';
 import { usePreferences } from './store/usePreferences';
 import { seedCustomPresets, seedExports, seedProjects } from './lib/db';
@@ -202,6 +203,7 @@ export function App() {
         onClose={() => setCommandOpen(false)}
         onRandomTool={openRandomTool}
       />
+      <MinimizedDock />
       <Toaster />
     </>
   );

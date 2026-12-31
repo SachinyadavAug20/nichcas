@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Box,
@@ -11,6 +11,8 @@ import {
   Sparkles,
   Ticket,
   Type,
+  Volume2,
+  VolumeX,
   Zap,
   X,
   Link2,
@@ -19,6 +21,7 @@ import { BrandLogo } from '../brand/BrandLogo';
 import { Pill } from '../ui/Pill';
 import { useSession } from '../../store/useSession';
 import { cn } from '../../lib/utils';
+import { playSfx } from '../../lib/soundFx';
 
 const TOOL_ICONS: Record<string, typeof Box> = {
   '/tools/svg-to-3d': Box,
@@ -66,14 +69,41 @@ const TOOL_LINKS = [
   { to: '/tools/3d-qr', title: '3D Scannable QR Sculpture', note: 'LIVE · Tool 20', live: true },
 ];
 
+const NAV_LINKS = [
+  { to: '/showcase', label: 'Showcase' },
+  { to: '/pricing', label: 'Pricing' },
+  { to: '/docs', label: 'Docs' },
+];
+
 export function MenuBar() {
   const [toolsOpen, setToolsOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [sfxOn, setSfxOn] = useState(true);
   const toolsRef = useRef<HTMLDivElement>(null);
+  const brandRef = useRef<HTMLAnchorElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
   const handle = useSession((state) => state.handle);
   const plan = useSession((state) => state.plan);
+
+  const clickBrand = useCallback(() => {
+    playSfx('click');
+    setToolsOpen(false);
+    // Bounce micro-interaction handled via CSS on the brand element.
+    const el = brandRef.current;
+    if (el) {
+      el.style.animation = 'none';
+      el.offsetHeight; // force reflow
+      el.style.animation = 'brand-bounce 520ms var(--ease-snap)';
+    }
+    navigate('/');
+  }, [navigate]);
+
+  const toggleSfx = useCallback(() => {
+    const next = !sfxOn;
+    setSfxOn(next);
+    playSfx(next ? 'pop' : 'click');
+  }, [sfxOn]);
 
   useEffect(() => {
     setToolsOpen(false);
@@ -106,15 +136,28 @@ export function MenuBar() {
   }, [mobileOpen]);
 
   const handleSignIn = () => {
+    playSfx('click');
     setMobileOpen(false);
     const redirect = encodeURIComponent(location.pathname + location.search);
     navigate(`/login?redirect=${redirect}`);
   };
 
+  const openSearch = () => {
+    playSfx('click');
+    const event = new KeyboardEvent('keydown', { key: 'k', metaKey: true, ctrlKey: true, bubbles: true, cancelable: true });
+    window.dispatchEvent(event);
+  };
+
   return (
     <header className="menubar">
       <div className="menubar__left">
-        <BrandLogo className="menubar__brand" />
+        <BrandLogo
+          className={cn('menubar__brand', 'brand-clickable')}
+          ref={brandRef}
+          compact
+          framed
+          onClick={clickBrand}
+        />
         <nav className="menubar__nav" aria-label="Primary">
           <div className="menubar__dropdown" ref={toolsRef}>
             <button
@@ -122,7 +165,10 @@ export function MenuBar() {
               className={cn('menubar__item menubar__tools-btn', toolsOpen && 'is-open')}
               aria-expanded={toolsOpen}
               aria-haspopup="menu"
-              onClick={() => setToolsOpen((open) => !open)}
+              onClick={() => {
+                playSfx('click');
+                setToolsOpen((open) => !open);
+              }}
             >
               Tools
               <ChevronDown size={11} strokeWidth={2.6} aria-hidden="true" />
@@ -136,7 +182,7 @@ export function MenuBar() {
                 {TOOL_LINKS.map((tool) => {
                   const Icon = TOOL_ICONS[tool.to] ?? Box;
                   return (
-                    <Link key={tool.to} to={tool.to} className="tools-menu__item" role="menuitem">
+                    <Link key={tool.to} to={tool.to} className="tools-menu__item" role="menuitem" onClick={() => playSfx('click')}>
                       <span className={cn('tools-menu__icon', tool.live && 'tools-menu__icon--live')}>
                         <Icon size={16} aria-hidden="true" />
                       </span>
@@ -150,37 +196,65 @@ export function MenuBar() {
                     </Link>
                   );
                 })}
-                <Link to="/tools" className="tools-menu__all" role="menuitem">
+                <Link to="/tools" className="tools-menu__all" role="menuitem" onClick={() => playSfx('click')}>
                   SEE ALL TOOLS <span aria-hidden="true">→</span>
                 </Link>
               </div>
             )}
           </div>
-          <NavLink to="/showcase" className={({ isActive }) => cn('menubar__item', isActive && 'is-active')}>
-            Showcase
-          </NavLink>
-          <NavLink to="/pricing" className={({ isActive }) => cn('menubar__item', isActive && 'is-active')}>
-            Pricing
-          </NavLink>
-          <NavLink to="/docs" className={({ isActive }) => cn('menubar__item', isActive && 'is-active')}>
-            Docs
-          </NavLink>
+          {NAV_LINKS.map((link) => (
+            <NavLink
+              key={link.to}
+              to={link.to}
+              className={({ isActive }) => cn('menubar__item', isActive && 'is-active')}
+              onClick={() => playSfx('click')}
+            >
+              {link.label}
+            </NavLink>
+          ))}
         </nav>
         <button
           type="button"
           className="menubar__mobile-toggle"
           aria-expanded={mobileOpen}
           aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
-          onClick={() => setMobileOpen((open) => !open)}
+          onClick={() => {
+            playSfx('click');
+            setMobileOpen((open) => !open);
+          }}
         >
           {mobileOpen ? <X size={14} aria-hidden="true" /> : <Menu size={14} aria-hidden="true" />}
           <span>MENU</span>
         </button>
       </div>
 
+      <div className="menubar__center">
+        <button
+          type="button"
+          className="menubar__search"
+          aria-label="Open tool search (⌘K)"
+          onClick={openSearch}
+        >
+          <span className="menubar__search-label">Search 20 tools…</span>
+          <span className="menubar__search-kbd">⌘K</span>
+        </button>
+        <button
+          type="button"
+          className={cn('menubar__sfx', sfxOn && 'menubar__sfx--on')}
+          aria-label={sfxOn ? 'Sound effects on' : 'Sound effects off'}
+          aria-pressed={sfxOn}
+          title={sfxOn ? '🔊 SFX On' : '🔇 SFX Off'}
+          onClick={toggleSfx}
+        >
+          {sfxOn ? <Volume2 size={15} aria-hidden="true" /> : <VolumeX size={15} aria-hidden="true" />}
+        </button>
+      </div>
+
       <div className="menubar__right">
         <div className="menubar__telemetry" aria-label="Runtime status">
-          <Pill tone="lilac" className="menubar__pill menubar__pill--v">v1.0</Pill>
+          <Pill tone="lilac" className="menubar__pill menubar__pill--v">
+            v1.0
+          </Pill>
           <Pill tone="yellow" className="menubar__pill">
             60FPS
           </Pill>
@@ -189,7 +263,7 @@ export function MenuBar() {
           </Pill>
         </div>
         {handle ? (
-          <Link to="/settings" className="menubar__user" aria-label={`Signed in as @${handle}. Open settings`}>
+          <Link to="/settings" className="menubar__user" aria-label={`Signed in as @${handle}. Open settings`} onClick={() => playSfx('click')}>
             <span className="menubar__avatar" aria-hidden="true">
               {handle.slice(0, 1).toUpperCase()}
             </span>
@@ -215,16 +289,16 @@ export function MenuBar() {
           <div className="mobile-menu" aria-label="Mobile navigation">
             <div className="mobile-menu__section">
               <span className="mobile-menu__label">EXPLORE</span>
-              <Link to="/showcase">Showcase</Link>
-              <Link to="/pricing">Pricing</Link>
-              <Link to="/docs">Docs</Link>
-              <Link to="/tools">All tools</Link>
-              <Link to="/desktop">Desktop mode</Link>
+              <Link to="/showcase" onClick={() => playSfx('click')}>Showcase</Link>
+              <Link to="/pricing" onClick={() => playSfx('click')}>Pricing</Link>
+              <Link to="/docs" onClick={() => playSfx('click')}>Docs</Link>
+              <Link to="/tools" onClick={() => playSfx('click')}>All tools</Link>
+              <Link to="/desktop" onClick={() => playSfx('click')}>Desktop mode</Link>
             </div>
             <div className="mobile-menu__section">
               <span className="mobile-menu__label">TOOLS</span>
               {TOOL_LINKS.map((tool) => (
-                <Link key={tool.to} to={tool.to} className="mobile-menu__tool">
+                <Link key={tool.to} to={tool.to} className="mobile-menu__tool" onClick={() => playSfx('click')}>
                   <span>{tool.title}</span>
                   <span className={cn('mobile-menu__tag', tool.live && 'is-live')}>{tool.live ? 'LIVE' : 'SOON'}</span>
                 </Link>
@@ -232,10 +306,10 @@ export function MenuBar() {
             </div>
             {handle ? (
               <div className="mobile-menu__account">
-                <Link to="/projects" className="btn btn--ghost btn--sm">
+                <Link to="/projects" className="btn btn--ghost btn--sm" onClick={() => playSfx('click')}>
                   MY PROJECTS
                 </Link>
-                <Link to="/settings" className="btn btn--primary btn--sm">
+                <Link to="/settings" className="btn btn--primary btn--sm" onClick={() => playSfx('click')}>
                   SETTINGS
                 </Link>
               </div>

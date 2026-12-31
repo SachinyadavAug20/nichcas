@@ -27,6 +27,9 @@ import './styles/studio.css';
 import './styles/pages.css';
 import './styles/responsive.css';
 
+import { initSfxOnGesture } from './lib/soundFx';
+initSfxOnGesture();
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>

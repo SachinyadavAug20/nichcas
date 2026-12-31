@@ -169,19 +169,17 @@ export function HomePage() {
           <div className="home-hero__grid">
             <div className="home-hero__copy">
               <div className="home-hero__stickers">
-                <Sticker tone="mint" rotate={-3}>
+                <Sticker tone="mint" rotate={-3} draggable>
                   STICKER-PACK OS 9
                 </Sticker>
-                <Sticker tone="pink" shape="tag" rotate={2}>
+                <Sticker tone="pink" shape="tag" rotate={2} draggable>
                   LOCAL GPU · NO UPLOADS
                 </Sticker>
               </div>
               <h1 className="home-hero__title display">
-                <span className="line">Your files never</span>
-                <span className="line">leave the tab.</span>
-                <span className="line">
-                  <em>20 tools.</em> One browser.
-                </span>
+                <span className="line">20 creative tools.</span>
+                <span className="line">Zero cloud.</span>
+                <span className="line"><em>Your files never leave the tab.</em></span>
               </h1>
               <p className="home-hero__lead lead">
                 Deterministic browser-native creative tools — 3D, Shaders, Dither, Mockups, Motion &amp; Pixel Forge.
@@ -210,10 +208,10 @@ export function HomePage() {
             </div>
 
             <div className="home-hero__stage">
-              <Sticker className="home-hero__float home-hero__float--a" tone="yellow" shape="pill" rotate={6}>
+              <Sticker className="home-hero__float home-hero__float--a" tone="yellow" shape="pill" rotate={6} draggable>
                 60 FPS LOOP
               </Sticker>
-              <Sticker className="home-hero__float home-hero__float--b" tone="lilac" shape="pill" rotate={-5}>
+              <Sticker className="home-hero__float home-hero__float--b" tone="lilac" shape="pill" rotate={-5} draggable>
                 SVG → 3D
               </Sticker>
               <div className="home-hero__badge" aria-hidden="true">
@@ -309,7 +307,13 @@ export function HomePage() {
                 navigate(pick.to);
               }}
             >
-              <Sparkles size={16} aria-hidden="true" /> 🎲 OPEN RANDOM TOOL
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style={{ display: 'block', marginRight: '6px' }}>
+                <rect x="2" y="2" width="20" height="20" rx="4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+                <circle cx="7" cy="7" r="1.2" fill="currentColor" />
+                <circle cx="17" cy="17" r="1.2" fill="currentColor" />
+                <circle cx="12" cy="12" r="1.2" fill="currentColor" />
+              </svg>
+              OPEN RANDOM TOOL
             </Link>
           </div>
         </Container>

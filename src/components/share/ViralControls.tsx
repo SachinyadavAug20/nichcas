@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Share2, Star } from 'lucide-react';
+import { Share2 } from 'lucide-react';
 import { Segmented } from '../ui/Field';
 import { ShareExportModal } from './ShareExportModal';
 import { cn } from '../../lib/utils';
@@ -89,7 +89,13 @@ export function ViralControls({
                 className="btn btn--mint btn--sm"
                 onClick={handleSurpriseMe}
               >
-                <Star size={13} aria-hidden="true" /> 🎲 SURPRISE ME
+                <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" style={{ display: 'block', marginRight: '6px' }}>
+                  <rect x="2" y="2" width="20" height="20" rx="4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+                  <circle cx="7" cy="7" r="1.1" fill="currentColor" />
+                  <circle cx="17" cy="17" r="1.1" fill="currentColor" />
+                  <circle cx="12" cy="12" r="1.1" fill="currentColor" />
+                </svg>
+                SURPRISE ME
               </button>
             )}
             <button

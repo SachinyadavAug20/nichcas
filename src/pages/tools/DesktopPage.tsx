@@ -205,7 +205,7 @@ export default function DesktopPage() {
               just rearrange windows until it feels right.
             </p>
           </div>
-          <Sticker tone="lilac" rotate={-4} className="desktop-hero__sticker">
+          <Sticker tone="lilac" rotate={-4} className="desktop-hero__sticker" draggable>
             DRAG · CLICK · LAUNCH
           </Sticker>
         </header>

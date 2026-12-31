@@ -57,7 +57,7 @@ export function Footer() {
             </span>
             <span>NIHCAS</span>
           </div>
-          <p>Deterministic browser-native creative tools. Flat vectors in, objects with presence out.</p>
+          <p>Twenty creative tools, all local. Vectors in, objects with presence out — nothing uploaded.</p>
           <div className="site-footer__pills">
             <Pill tone="mint">LOCAL GPU</Pill>
             <Pill tone="yellow">NO AI SLOP</Pill>

@@ -511,6 +511,14 @@
   --sticker-bg: var(--orange-pop);
 }
 
+.sticker--draggable {
+  cursor: grab;
+}
+
+.sticker--draggable:active {
+  cursor: grabbing;
+}
+
 /* ─────────────────────────────────────────────────────────────
    OS Window
    ───────────────────────────────────────────────────────────── */
@@ -654,6 +662,155 @@ button.win-ctrl:active {
 
 .win-ctrl.is-locked {
   opacity: 0.55;
+}
+
+/* ── WindowShade / Theater states ───────────────────────────── */
+
+.os-window--shaded .os-window__body,
+.os-window--shaded .os-window__footer {
+  display: none;
+}
+
+.os-window--theater {
+  position: fixed;
+  inset: 4px;
+  z-index: 900;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  border-radius: 6px;
+  box-shadow: 10px 10px 0 var(--ink-black);
+  animation: theater-pop 220ms var(--ease-spring) both;
+}
+
+.os-window__theater-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgba(10, 4, 20, 0.55);
+  backdrop-filter: blur(12px) saturate(150%);
+  border-radius: 6px;
+  cursor: default;
+}
+
+@keyframes theater-pop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+}
+
+.os-window__theater-hint {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--ink-black);
+  background: var(--cta-yellow);
+  border: 1.5px solid var(--ink-black);
+  border-radius: 999px;
+  box-shadow: 2px 2px 0 var(--ink-black);
+  opacity: 0;
+  transition: opacity 120ms ease;
+  pointer-events: none;
+}
+
+.os-window__theater-hint[aria-hidden='false'] {
+  opacity: 1;
+}
+
+.os-window__dock-tag {
+  margin-left: 10px;
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* ── Minimized restore dock ─────────────────────────────────── */
+
+.minimized-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  z-index: 950;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 12px;
+  background: var(--window-cream);
+  border: 2px solid var(--ink-black);
+  border-radius: 999px;
+  box-shadow: 6px 6px 0 var(--ink-black);
+  animation: dock-pop 240ms var(--ease-spring) both;
+}
+
+@keyframes dock-pop {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(10px) scale(0.95);
+  }
+}
+
+.minimized-dock__label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.minimized-dock__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px 4px 6px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-black);
+  background: var(--cta-yellow);
+  border: 1.5px solid var(--ink-black);
+  border-radius: 999px;
+  box-shadow: 2px 2px 0 var(--ink-black);
+  cursor: pointer;
+  transition: transform 80ms ease, box-shadow 80ms ease, background 80ms ease;
+  white-space: nowrap;
+}
+
+.minimized-dock__pill:hover {
+  background: var(--mint-bar);
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--ink-black);
+}
+
+.minimized-dock__pill:active {
+  transform: translate(1px, 1px);
+  box-shadow: 0 0 0 var(--ink-black);
+}
+
+.minimized-dock__label-text {
+  font-size: 10px;
+}
+
+/* Win-ctrl tactile press offset */
+button.win-ctrl:active {
+  transform: translate(1px, 1px);
+  box-shadow: 0 0 0 var(--ink-black);
 }
 
 .os-window__body {
@@ -1222,6 +1379,112 @@ button.win-ctrl:active {
 
 .mobile-menu__cta {
   width: 100%;
+}
+
+/* ── Menu bar: search pill, SFX toggle, clickable brand ─────── */
+
+.brand-clickable {
+  cursor: pointer;
+}
+
+@keyframes brand-bounce {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+  30% {
+    transform: scale(1.12) rotate(-4deg);
+  }
+  50% {
+    transform: scale(0.96) rotate(2deg);
+  }
+  70% {
+    transform: scale(1.06) rotate(-1deg);
+  }
+}
+
+.menubar__center {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.menubar__search {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  padding: 0 10px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-black);
+  background: var(--window-cream);
+  border: 1.5px solid var(--ink-black);
+  border-radius: 999px;
+  box-shadow: 2px 2px 0 var(--ink-black);
+  transition: transform 80ms ease, box-shadow 80ms ease, background 80ms ease;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.menubar__search:hover {
+  background: var(--cta-yellow);
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--ink-black);
+}
+
+.menubar__search:active {
+  transform: translate(1.5px, 1.5px);
+  box-shadow: 0 0 0 var(--ink-black);
+}
+
+.menubar__search-label {
+  flex-shrink: 0;
+}
+
+.menubar__search-kbd {
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  padding: 1px 6px;
+  background: var(--cta-yellow);
+  border: 1.5px solid var(--ink-black);
+  border-radius: 6px;
+  color: var(--ink-black);
+  box-shadow: 1.5px 1.5px 0 var(--ink-black);
+}
+
+.menubar__sfx {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  color: var(--ink-black);
+  background: var(--window-cream);
+  border: 1.5px solid var(--ink-black);
+  border-radius: 6px;
+  box-shadow: 2px 2px 0 var(--ink-black);
+  transition: transform 80ms ease, box-shadow 80ms ease, background 80ms ease;
+  cursor: pointer;
+}
+
+.menubar__sfx:hover {
+  background: var(--cta-yellow);
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--ink-black);
+}
+
+.menubar__sfx:active {
+  transform: translate(1.5px, 1.5px);
+  box-shadow: 0 0 0 var(--ink-black);
+}
+
+.menubar__sfx--on {
+  background: var(--mint-bar);
 }
 
 /* ─────────────────────────────────────────────────────────────

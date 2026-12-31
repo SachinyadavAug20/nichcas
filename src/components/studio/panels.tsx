@@ -150,7 +150,6 @@ export function MaterialsPanel({ onRequirePro }: MaterialsPanelProps) {
   const [savingBusy, setSavingBusy] = useState(false);
 
   const material = getMaterial(materialId);
-  const guide = TOOL_GUIDE[activeTool];
 
   const commitSave = async (event: FormEvent) => {
     event.preventDefault();
@@ -204,17 +203,6 @@ export function MaterialsPanel({ onRequirePro }: MaterialsPanelProps) {
 
   return (
     <div className="stack">
-      {guide && (
-        <div className="tool-hint" role="status">
-          <div>
-            <strong>{guide.title}</strong>
-            <p>{guide.copy}</p>
-          </div>
-          <button type="button" className="mini-link" onClick={() => setActiveTool('select')}>
-            DONE
-          </button>
-        </div>
-      )}
 
       <section className="panel-section">
         <h3 className="panel-section__title">

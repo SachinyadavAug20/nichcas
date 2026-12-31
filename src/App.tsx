@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { MenuBar } from './components/chrome/MenuBar';
 import { Toaster } from './components/chrome/Toaster';
 import { CommandPalette } from './components/share/CommandPalette';
 import { MinimizedDock } from './components/share/MinimizedDock';
 import { ScrollToTop } from './lib/hooks';
+import { AppErrorBoundary } from './components/ui/AppErrorBoundary';
 import { usePreferences } from './store/usePreferences';
 import { seedCustomPresets, seedExports, seedProjects } from './lib/db';
 
@@ -49,6 +50,10 @@ import { DocsPage, SvgGuidePage } from './pages/docs/DocsPages';
 import { BrandPage } from './pages/docs/BrandPage';
 import { PrivacyPage, TermsPage } from './pages/docs/LegalPages';
 import { NotFoundPage, ServerErrorPage } from './pages/errors/ErrorPages';
+
+function ToolBoundary({ name, children }: { name: string; children: ReactNode }) {
+  return <AppErrorBoundary scope={name}>{children}</AppErrorBoundary>;
+}
 
 function SeedLocalLibrary() {
   useEffect(() => {
@@ -151,28 +156,29 @@ export function App() {
           <Route path="/onboarding" element={<OnboardingPage />} />
 
           <Route path="/studio/new" element={<StudioNewPage />} />
-          <Route path="/studio" element={<StudioPage />} />
+          <Route path="/studio" element={<ToolBoundary name="SVG to 3D Studio"><StudioPage /></ToolBoundary>} />
 
           <Route path="/tools" element={<ToolsPage />} />
-          <Route path="/tools/shader-lab" element={<ShaderLabPage />} />
-          <Route path="/tools/dither-lab" element={<DitherLabPage />} />
-          <Route path="/tools/mockup-stage" element={<MockupStagePage />} />
-          <Route path="/tools/kinetic-type" element={<KineticTypePage />} />
-          <Route path="/tools/pixel-forge" element={<PixelForgePage />} />
-          <Route path="/tools/texture-lab" element={<TextureLabPage />} />
-          <Route path="/tools/palette-lab" element={<PaletteLabPage />} />
-          <Route path="/tools/3d-text" element={<Text3DPage />} />
-          <Route path="/tools/holo-card" element={<HoloCardPage />} />
-          <Route path="/tools/doodle-3d" element={<Doodle3DPage />} />
-          <Route path="/tools/3d-coin" element={<Coin3DPage />} />
-          <Route path="/tools/3d-disc" element={<Vinyl3DPage />} />
-          <Route path="/tools/3d-charm" element={<Charm3DPage />} />
-          <Route path="/tools/3d-cassette" element={<Cassette3DPage />} />
-          <Route path="/tools/3d-capsule" element={<Capsule3DPage />} />
-          <Route path="/tools/3d-ticket" element={<Ticket3DPage />} />
-          <Route path="/tools/3d-polaroid" element={<Polaroid3DPage />} />
-          <Route path="/tools/3d-can" element={<Can3DPage />} />
-          <Route path="/tools/3d-qr" element={<Qr3DPage />} />
+          <Route path="/tools/svg-to-3d" element={<ToolBoundary name="SVG to 3D"><StudioPage /></ToolBoundary>} />
+          <Route path="/tools/shader-lab" element={<ToolBoundary name="Shader Lab"><ShaderLabPage /></ToolBoundary>} />
+          <Route path="/tools/dither-lab" element={<ToolBoundary name="Dither Lab"><DitherLabPage /></ToolBoundary>} />
+          <Route path="/tools/mockup-stage" element={<ToolBoundary name="Mockup Stage"><MockupStagePage /></ToolBoundary>} />
+          <Route path="/tools/kinetic-type" element={<ToolBoundary name="Kinetic Type"><KineticTypePage /></ToolBoundary>} />
+          <Route path="/tools/pixel-forge" element={<ToolBoundary name="Pixel Forge"><PixelForgePage /></ToolBoundary>} />
+          <Route path="/tools/texture-lab" element={<ToolBoundary name="Texture Lab"><TextureLabPage /></ToolBoundary>} />
+          <Route path="/tools/palette-lab" element={<ToolBoundary name="Palette Lab"><PaletteLabPage /></ToolBoundary>} />
+          <Route path="/tools/3d-text" element={<ToolBoundary name="3D Balloon Text"><Text3DPage /></ToolBoundary>} />
+          <Route path="/tools/holo-card" element={<ToolBoundary name="3D Holo Card"><HoloCardPage /></ToolBoundary>} />
+          <Route path="/tools/doodle-3d" element={<ToolBoundary name="Doodle to 3D"><Doodle3DPage /></ToolBoundary>} />
+          <Route path="/tools/3d-coin" element={<ToolBoundary name="3D Spinning Coin"><Coin3DPage /></ToolBoundary>} />
+          <Route path="/tools/3d-disc" element={<ToolBoundary name="3D Vinyl and CD"><Vinyl3DPage /></ToolBoundary>} />
+          <Route path="/tools/3d-charm" element={<ToolBoundary name="3D Puffy Keychain"><Charm3DPage /></ToolBoundary>} />
+          <Route path="/tools/3d-cassette" element={<ToolBoundary name="3D Cassette"><Cassette3DPage /></ToolBoundary>} />
+          <Route path="/tools/3d-capsule" element={<ToolBoundary name="3D Snowglobe"><Capsule3DPage /></ToolBoundary>} />
+          <Route path="/tools/3d-ticket" element={<ToolBoundary name="3D Holo Ticket"><Ticket3DPage /></ToolBoundary>} />
+          <Route path="/tools/3d-polaroid" element={<ToolBoundary name="3D Polaroid Stack"><Polaroid3DPage /></ToolBoundary>} />
+          <Route path="/tools/3d-can" element={<ToolBoundary name="3D Soda Can"><Can3DPage /></ToolBoundary>} />
+          <Route path="/tools/3d-qr" element={<ToolBoundary name="3D QR Sculpture"><Qr3DPage /></ToolBoundary>} />
           <Route path="/desktop" element={<DesktopPage />} />
 
           <Route path="/showcase" element={<ShowcasePage />} />

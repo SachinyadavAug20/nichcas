@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -47,7 +48,9 @@ const THEMES: Array<{ id: ViewportTheme; label: string; swatch: string }> = [
 
 export function SettingsPage() {
   usePageTitle('Settings');
-  const { handle, email, provider, plan: rawPlan, passExpiresAt, memberSince, signOut } = useSession();
+  const { handle, email, provider, plan: rawPlan, passExpiresAt, memberSince, signOut } = useSession(
+    useShallow((s) => ({ handle: s.handle, email: s.email, provider: s.provider, plan: s.plan, passExpiresAt: s.passExpiresAt, memberSince: s.memberSince, signOut: s.signOut })),
+  );
   const plan = effectivePlan(rawPlan, passExpiresAt);
   const prefs = usePreferences();
   const [handleValue, setHandleValue] = useState(handle ?? '');
@@ -392,7 +395,9 @@ const UNLOCKS: Record<PlanId, string[]> = {
 
 export function BillingPage() {
   usePageTitle('Billing');
-  const { plan: rawPlan, passExpiresAt, handle, email, exportsUsed, invoices, cancelPlan } = useSession();
+  const { plan: rawPlan, passExpiresAt, handle, email, exportsUsed, invoices, cancelPlan } = useSession(
+    useShallow((s) => ({ plan: s.plan, passExpiresAt: s.passExpiresAt, handle: s.handle, email: s.email, exportsUsed: s.exportsUsed, invoices: s.invoices, cancelPlan: s.cancelPlan })),
+  );
   const plan = effectivePlan(rawPlan, passExpiresAt);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [savedLooks, setSavedLooks] = useState(0);

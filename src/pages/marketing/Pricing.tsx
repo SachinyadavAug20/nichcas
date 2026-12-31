@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Check, Minus } from 'lucide-react';
@@ -113,7 +114,7 @@ const FAQ = [
 
 export function PricingPage() {
   usePageTitle('Pricing');
-  const { plan: rawPlan, passExpiresAt } = useSession();
+  const { plan: rawPlan, passExpiresAt } = useSession(useShallow((s) => ({ plan: s.plan, passExpiresAt: s.passExpiresAt })));
   const plan = effectivePlan(rawPlan, passExpiresAt);
   const [currency, setCurrency] = useState<CurrencyCode>('USD');
   const isInr = currency === 'INR';

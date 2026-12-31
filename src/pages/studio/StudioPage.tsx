@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -143,7 +144,9 @@ export default function StudioPage() {
   const repairWinding = useStudio((state) => state.repairWinding);
   const activeTool = useStudio((state) => state.activeTool);
 
-  const { plan: rawPlan, passExpiresAt, exportsUsed, recordExport } = useSession();
+  const { plan: rawPlan, passExpiresAt, exportsUsed, recordExport } = useSession(
+    useShallow((s) => ({ plan: s.plan, passExpiresAt: s.passExpiresAt, exportsUsed: s.exportsUsed, recordExport: s.recordExport })),
+  );
   const plan = effectivePlan(rawPlan, passExpiresAt);
   const viewportTheme = usePreferences((state) => state.viewportTheme);
 

@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -421,7 +422,9 @@ function exportFileTitle(format: ExportFormat): string {
 export function ExportsPage() {
   usePageTitle('Exports');
   const navigate = useNavigate();
-  const { plan: rawPlan, passExpiresAt, exportsUsed } = useSession();
+  const { plan: rawPlan, passExpiresAt, exportsUsed } = useSession(
+    useShallow((s) => ({ plan: s.plan, passExpiresAt: s.passExpiresAt, exportsUsed: s.exportsUsed })),
+  );
   const plan = effectivePlan(rawPlan, passExpiresAt);
   const [exports, setExports] = useState<ExportRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -634,7 +637,7 @@ function presetLook(preset: CustomPresetRecord): LookSnapshot {
 export function SavedPresetsPage() {
   usePageTitle('Saved looks');
   const navigate = useNavigate();
-  const { plan } = useSession();
+  const plan = useSession((s) => s.plan);
   const [presets, setPresets] = useState<CustomPresetRecord[]>([]);
   const [loading, setLoading] = useState(true);
 

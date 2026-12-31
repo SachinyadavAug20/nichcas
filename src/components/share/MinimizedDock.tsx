@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { ArrowUpRight, RotateCcw } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { useShallow } from 'zustand/react/shallow';
 import { useDockStore } from '../../store/useDockStore';
 import { playSfx } from '../../lib/soundFx';
 
@@ -10,7 +11,7 @@ import { playSfx } from '../../lib/soundFx';
  * Clicking a pill pops the window back (via its onRestore callback) and removes it from the dock.
  */
 export function MinimizedDock() {
-  const { items, restore } = useDockStore((state) => ({ items: state.items, restore: state.restore }));
+  const { items, restore } = useDockStore(useShallow((state) => ({ items: state.items, restore: state.restore })));
 
   const handleRestore = useCallback(
     (id: string) => {

@@ -27,8 +27,10 @@ import { usePageTitle } from '../lib/hooks';
 import { getPreset } from '../lib/presets';
 import { BOLT_SVG, PEAHEN_SVG } from '../lib/sampleSvgs';
 import { SHOWCASE_ITEMS } from '../lib/showcase';
+import { getMaterial, swatchGradient } from '../lib/materials';
 import { DEFAULT_CAMERA } from '../lib/studioTypes';
 import { cn } from '../lib/utils';
+import { playSfx } from '../lib/soundFx';
 
 const TICKER = [
   'SVG → 3D',
@@ -147,7 +149,6 @@ export function HomePage() {
   usePageTitle('NIHCAS');
   const navigate = useNavigate();
   const [quickTab, setQuickTab] = useState<QuickTab>('v3d');
-  const heroPreset = getPreset('bubblegum-chrome');
   const boltPreset = getPreset('acid-slime');
   const looks = [
     'bubblegum-chrome',
@@ -160,6 +161,23 @@ export function HomePage() {
     'midnight-chrome',
   ].map((id) => getPreset(id));
   const featured = SHOWCASE_ITEMS.filter((item) => item.featured).slice(0, 3);
+
+  // Interactive hero finish: clicking a sphere in the FINISH.PBR card live-swaps
+  // the hero 3D Peahen's material, lighting, and geometry.
+  const [activeLookId, setActiveLookId] = useState<string>('bubblegum-chrome');
+  const activeLook = getPreset(activeLookId);
+  const [activeExport, setActiveExport] = useState<string | null>(null);
+
+  const EXPORT_SPECS: Record<string, { size: string; detail: string }> = {
+    glb: { size: '~42 KB Draco', detail: 'Game-ready glTF binary · quantized mesh · draco compression' },
+    png: { size: '3840 × 3840 Alpha', detail: '4K transparent PNG · 16-bit-clean edges · local GPU render' },
+    mp4: { size: '1080p 60fps H.264', detail: 'Deterministic loop · every frame seeked to an exact timestamp' },
+  };
+
+  const applyLook = (id: string) => {
+    setActiveLookId(id);
+    playSfx('pop');
+  };
 
   return (
     <PageShell>
@@ -239,13 +257,13 @@ export function HomePage() {
                 <Svg3DViewport
                   className="home-hero__viewport"
                   svg={PEAHEN_SVG}
-                  materialId={heroPreset.materialId}
-                  tuning={heroPreset.tuning}
-                  lighting={heroPreset.lighting}
-                  geometry={heroPreset.geometry}
+                  materialId={activeLook.materialId}
+                  tuning={activeLook.tuning}
+                  lighting={activeLook.lighting}
+                  geometry={activeLook.geometry}
                   motion={{ type: 'spin', duration: 10, playing: true }}
                   camera={{ ...DEFAULT_CAMERA, preset: 'hero' }}
-                  ariaLabel="Live 3D preview of the NIHCAS peahen in bubblegum chrome"
+                  ariaLabel="Live 3D preview of the NIHCAS peahen"
                 />
                 <div className="home-hero__tool-switch">
                   <span className="mono home-hero__tool-label">TOOLS</span>
@@ -356,7 +374,7 @@ export function HomePage() {
               <OSWindow key={step.n} title={step.file} titleMeta={`STEP ${step.n}`} tone={step.tone} tape={index === 1 ? 'tr' : false}>
                 <div className={`step-art step-art--${index + 1}`} aria-hidden="true">
                   {index === 0 && (
-                    <div className="step-drop">
+                    <div className="step-drop" role="button" tabIndex={0} onClick={() => navigate('/studio/new')} onKeyDown={(e) => e.key === 'Enter' && navigate('/studio/new')}>
                       <div className="step-drop__icon">
                         <Upload size={22} />
                       </div>
@@ -370,20 +388,51 @@ export function HomePage() {
                   )}
                   {index === 1 && (
                     <div className="step-swatches">
-                      {['bubblegum-chrome', 'acid-slime', 'poolsuite-blue', 'matte-clay', 'optical-glass'].map((id, i) => (
-                        <span
-                          key={id}
-                          className={`step-swatch step-swatch--${i + 1}`}
-                          title={id}
-                        />
-                      ))}
+                      {['bubblegum-chrome', 'acid-slime', 'poolsuite-blue', 'matte-clay', 'optical-glass'].map((id, i) => {
+                        const preset = getPreset(id);
+                        const material = getMaterial(id);
+                        const active = activeLookId === id;
+                        return (
+                          <button
+                            key={id}
+                            type="button"
+                            className={cn('step-swatch', `step-swatch--${i + 1}`, active && 'is-active')}
+                            aria-label={`Apply ${preset.name} finish`}
+                            title={preset.name}
+                            onClick={() => applyLook(id)}
+                            style={{
+                              background: active
+                                ? `radial-gradient(circle at 35% 30%, #ffffff 0 8%, ${material.swatch[1]} 42%, ${material.swatch[2]} 78%, #120a20 100%)`
+                                : swatchGradient(material),
+                            }}
+                          />
+                        );
+                      })}
                     </div>
                   )}
                   {index === 2 && (
                     <div className="step-exports">
-                      <span className="step-export step-export--glb">GLB</span>
-                      <span className="step-export step-export--png">PNG</span>
-                      <span className="step-export step-export--mp4">MP4</span>
+                      {['glb', 'png', 'mp4'].map((fmt) => {
+                        const spec = EXPORT_SPECS[fmt];
+                        const active = activeExport === fmt;
+                        return (
+                          <button
+                            key={fmt}
+                            type="button"
+                            className={cn('step-export', `step-export--${fmt}`, active && 'is-active')}
+                            aria-label={`Export as ${fmt.toUpperCase()}`}
+                            onClick={() => setActiveExport(active ? null : fmt)}
+                          >
+                            {fmt.toUpperCase()}
+                          </button>
+                        );
+                      })}
+                      {activeExport && (
+                        <div className="step-export-readout">
+                          <span className="step-export-spec">{EXPORT_SPECS[activeExport].size}</span>
+                          <span className="step-export-detail">{EXPORT_SPECS[activeExport].detail}</span>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

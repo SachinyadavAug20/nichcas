@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
 import { X, ExternalLink, RotateCcw } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { playSfx } from '../../lib/soundFx';
@@ -81,7 +81,11 @@ export function OSWindow({
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [shaded, setShaded] = useState(false);
   const [maximized, setMaximized] = useState(false);
+  const [closed, setClosed] = useState(false);
   const [hovered, setHovered] = useState(false);
+  const reactId = useId();
+  const fallbackDockId = dockId ?? `os-win-${reactId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const windowLabel = dockLabel ?? (typeof title === 'string' ? title : 'Window');
 
   const toggleShade = useCallback(() => {
     playSfx('pop');
@@ -95,28 +99,64 @@ export function OSWindow({
 
   const handleClose = useCallback(() => {
     playSfx('click');
-    if (dockId) {
-      const store = useDockStore.getState();
-      if (!store.isMinimized(dockId)) {
-        store.minimize({
-          id: dockId,
-          label: dockLabel ?? (typeof title === 'string' ? title : String(title)),
-          tone,
-          onRestore: () => {
-            setMaximized(false);
-            setShaded(false);
-            onClose?.();
-          },
-        });
+    if (onClose) {
+      if (dockId) {
+        const store = useDockStore.getState();
+        if (!store.isMinimized(dockId)) {
+          store.minimize({
+            id: dockId,
+            label: windowLabel,
+            tone,
+            onRestore: () => {
+              setMaximized(false);
+              setShaded(false);
+              onClose();
+            },
+          });
+        }
       }
+      onClose();
+      return;
     }
-    onClose?.();
-  }, [onClose, dockId, dockLabel, title, tone]);
+    // Uncontrolled windows close into the OS 9 restore dock and can be popped
+    // back open from the bottom pill.
+    const store = useDockStore.getState();
+    if (!store.isMinimized(fallbackDockId)) {
+      store.minimize({
+        id: fallbackDockId,
+        label: windowLabel,
+        tone,
+        onRestore: () => {
+          setMaximized(false);
+          setShaded(false);
+          setClosed(false);
+        },
+      });
+    }
+    setMaximized(false);
+    setClosed(true);
+  }, [onClose, dockId, fallbackDockId, windowLabel, tone]);
+
+  // Esc exits theater mode from anywhere on the page.
+  useEffect(() => {
+    if (!maximized) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        playSfx('pop');
+        setMaximized(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [maximized]);
 
   // Double-click the pinstripe title bar to shade / unshade (classic OS 9 WindowShade).
   const handleTitleDblClick = useCallback(() => {
-    if (onMinimize) toggleShade();
-  }, [onMinimize, toggleShade]);
+    toggleShade();
+  }, [toggleShade]);
+
+  if (closed) return null;
 
   const restoreTooltip = shaded ? 'Unshade' : 'Shade';
   const maxTooltip = maximized ? 'Restore' : 'Maximize';
@@ -155,18 +195,16 @@ export function OSWindow({
               <span className="os-window__title-text">{title}</span>
               {titleMeta && <span className="os-window__meta">{titleMeta}</span>}
             </div>
-            <div className="os-window__controls" aria-hidden={!onClose && !onMinimize && !onExpand}>
-              {onMinimize ? (
-                <button
-                  type="button"
-                  className="win-ctrl win-ctrl--min"
-                  aria-label={restoreTooltip}
-                  title={restoreTooltip}
-                  onClick={toggleShade}
-                >
-                  <MinGlyph />
-                </button>
-              ) : null}
+            <div className="os-window__controls">
+              <button
+                type="button"
+                className="win-ctrl win-ctrl--min"
+                aria-label={restoreTooltip}
+                title={restoreTooltip}
+                onClick={toggleShade}
+              >
+                <MinGlyph />
+              </button>
               <button
                 type="button"
                 className="win-ctrl win-ctrl--max"
@@ -176,17 +214,15 @@ export function OSWindow({
               >
                 <RotateCcw size={8} aria-hidden="true" />
               </button>
-              {onClose ? (
-                <button
-                  type="button"
-                  className="win-ctrl win-ctrl--close"
-                  aria-label="Close window"
-                  title="Close"
-                  onClick={handleClose}
-                >
-                  <CloseGlyph />
-                </button>
-              ) : null}
+              <button
+                type="button"
+                className="win-ctrl win-ctrl--close"
+                aria-label="Close window"
+                title="Close"
+                onClick={handleClose}
+              >
+                <CloseGlyph />
+              </button>
             </div>
           </header>
           <div className={cn('os-window__body', noPadding && 'os-window__body--flush', bodyClassName)} style={bodyStyle}>
@@ -221,52 +257,34 @@ export function OSWindow({
           {titleMeta && <span className="os-window__meta">{titleMeta}</span>}
         </div>
         {controls && (
-          <div className="os-window__controls" aria-hidden={!onClose && !onMinimize && !onExpand}>
-            {onMinimize ? (
-              <button
-                type="button"
-                className="win-ctrl win-ctrl--min"
-                aria-label={restoreTooltip}
-                title={restoreTooltip}
-                onClick={toggleShade}
-              >
-                <MinGlyph />
-              </button>
-            ) : (
-              <span className="win-ctrl win-ctrl--min" aria-hidden="true">
-                <MinGlyph />
-              </span>
-            )}
-            {onExpand ? (
-              <button
-                type="button"
-                className="win-ctrl win-ctrl--max"
-                aria-label={maxTooltip}
-                title={maxTooltip}
-                onClick={toggleMax}
-              >
-                <MaxGlyph />
-              </button>
-            ) : (
-              <span className="win-ctrl win-ctrl--max" aria-hidden="true">
-                <MaxGlyph />
-              </span>
-            )}
-            {onClose ? (
-              <button
-                type="button"
-                className="win-ctrl win-ctrl--close"
-                aria-label="Close window"
-                title="Close"
-                onClick={handleClose}
-              >
-                <CloseGlyph />
-              </button>
-            ) : (
-              <span className="win-ctrl win-ctrl--close" aria-hidden="true">
-                <CloseGlyph />
-              </span>
-            )}
+          <div className="os-window__controls">
+            <button
+              type="button"
+              className="win-ctrl win-ctrl--min"
+              aria-label={restoreTooltip}
+              title={restoreTooltip}
+              onClick={toggleShade}
+            >
+              <MinGlyph />
+            </button>
+            <button
+              type="button"
+              className="win-ctrl win-ctrl--max"
+              aria-label={maxTooltip}
+              title={maxTooltip}
+              onClick={toggleMax}
+            >
+              <MaxGlyph />
+            </button>
+            <button
+              type="button"
+              className="win-ctrl win-ctrl--close"
+              aria-label="Close window"
+              title="Close"
+              onClick={handleClose}
+            >
+              <CloseGlyph />
+            </button>
           </div>
         )}
       </header>

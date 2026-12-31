@@ -1,9 +1,10 @@
 import { Check, Info, X, AlertTriangle } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
 import { useToastStore } from '../../store/useToast';
 import { cn } from '../../lib/utils';
 
 export function Toaster() {
-  const toasts = useToastStore((state) => state.toasts);
+  const toasts = useToastStore(useShallow((state) => state.toasts));
   const dismiss = useToastStore((state) => state.dismiss);
 
   return (

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -29,8 +29,25 @@ import { BOLT_SVG, PEAHEN_SVG } from '../lib/sampleSvgs';
 import { SHOWCASE_ITEMS } from '../lib/showcase';
 import { getMaterial, swatchGradient } from '../lib/materials';
 import { DEFAULT_CAMERA } from '../lib/studioTypes';
+import type { NihcasScene } from '../lib/three/NihcasScene';
 import { cn } from '../lib/utils';
 import { playSfx } from '../lib/soundFx';
+
+const HERO_TABS = [
+  { id: 'bubblegum-chrome', label: 'PEAHEN 3D' },
+  { id: 'acid-slime', label: 'ACID SLIME' },
+  { id: 'brushed-gold', label: 'BRUSHED GOLD' },
+  { id: 'optical-glass', label: 'OPTICAL GLASS' },
+] as const;
+
+const HERO_BACKDROPS = [
+  { id: 'violet', bg: '#1a0d2e', glow: '#4d2c8f' },
+  { id: 'obsidian', bg: '#0b0712', glow: '#2a1450' },
+  { id: 'lilac', bg: '#e9defc', glow: '#c9b2f6' },
+  { id: 'light', bg: '#ffffff', glow: '#f1ecff' },
+] as const;
+
+type HeroBackdrop = (typeof HERO_BACKDROPS)[number]['id'];
 
 const TICKER = [
   'SVG → 3D',
@@ -162,11 +179,33 @@ export function HomePage() {
   ].map((id) => getPreset(id));
   const featured = SHOWCASE_ITEMS.filter((item) => item.featured).slice(0, 3);
 
-  // Interactive hero finish: clicking a sphere in the FINISH.PBR card live-swaps
-  // the hero 3D Peahen's material, lighting, and geometry.
+  // Interactive hero finish: clicking a sphere in the FINISH.PBR card or a tab
+  // in the hero window live-swaps the 3D Peahen's material, lighting, and geometry.
   const [activeLookId, setActiveLookId] = useState<string>('bubblegum-chrome');
   const activeLook = getPreset(activeLookId);
   const [activeExport, setActiveExport] = useState<string | null>(null);
+  const [heroPlaying, setHeroPlaying] = useState(true);
+  const [heroBackdrop, setHeroBackdrop] = useState<HeroBackdrop>('violet');
+  const heroSceneRef = useRef<NihcasScene | null>(null);
+
+  const openSurpriseTool = () => {
+    playSfx('chime');
+    const all = [...QUICK_PLAY_V3D, ...QUICK_PLAY_LABS];
+    const pick = all[Math.floor(Math.random() * all.length)];
+    navigate(pick.to);
+  };
+
+  const openCommandPalette = () => {
+    playSfx('click');
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'k', metaKey: true, ctrlKey: true, bubbles: true, cancelable: true }),
+    );
+  };
+
+  const resetHeroCamera = () => {
+    heroSceneRef.current?.resetCamera();
+    playSfx('pop');
+  };
 
   const EXPORT_SPECS: Record<string, { size: string; detail: string }> = {
     glb: { size: '~42 KB Draco', detail: 'Game-ready glTF binary · quantized mesh · draco compression' },
@@ -186,31 +225,44 @@ export function HomePage() {
         <Container>
           <div className="home-hero__grid">
             <div className="home-hero__copy">
-              <div className="home-hero__stickers">
-                <Sticker tone="mint" rotate={-3} draggable>
-                  STICKER-PACK OS 9
-                </Sticker>
-                <Sticker tone="pink" shape="tag" rotate={2} draggable>
-                  LOCAL GPU · NO UPLOADS
-                </Sticker>
+              <div className="home-hero__eyebrow-row">
+                <span className="eyebrow">STICKER-PACK OS 9</span>
+                <span className="home-hero__eyebrow-chip mono">LOCAL GPU · NO UPLOADS</span>
               </div>
               <h1 className="home-hero__title display">
-                <span className="line">20 creative tools.</span>
-                <span className="line">Zero cloud.</span>
-                <span className="line"><em>Your files never leave the tab.</em></span>
+                <span className="line">
+                  <span className="home-hero__hl home-hero__hl--mint">20 CREATIVE TOOLS.</span>
+                </span>
+                <span className="line">
+                  <span className="home-hero__hl home-hero__hl--pink">ZERO CLOUD.</span>
+                </span>
               </h1>
               <p className="home-hero__lead lead">
-                Deterministic browser-native creative tools — 3D, Shaders, Dither, Mockups, Motion &amp; Pixel Forge.
-                Extrude SVGs into GLB, mix live WebGL2 gradients, halve pixels into dither, frame mockups, animate type,
-                and forge 16×16 stickers — all rendered on your GPU, saved on your device, uploaded nowhere.
+                <span className="home-hero__lead-line">Extrude SVGs, spin 3D toys, dither pixels, and export real files.</span>
+                <span className="home-hero__lead-line">Everything renders on your GPU — nothing ever leaves this tab.</span>
               </p>
               <div className="home-hero__ctas">
-                <Link to="/studio" className="btn btn--primary btn--lg">
-                  <Box size={17} aria-hidden="true" /> OPEN THE STUDIO <ArrowRight size={16} aria-hidden="true" />
+                <Link to="/studio" className="btn btn--primary btn--lg home-hero__cta-primary">
+                  OPEN WORKBENCH →
                 </Link>
-                <Link to="/presets" className="btn btn--ghost btn--lg">
-                  <Palette size={16} aria-hidden="true" /> BROWSE 32 LOOKS
-                </Link>
+                <button type="button" className="btn btn--ghost btn--lg" onClick={openSurpriseTool}>
+                  <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
+                    <rect x="2.2" y="2.2" width="11.6" height="11.6" rx="2.4" />
+                    <circle cx="5.4" cy="5.4" r="1" fill="currentColor" stroke="none" />
+                    <circle cx="10.6" cy="10.6" r="1" fill="currentColor" stroke="none" />
+                    <circle cx="8" cy="8" r="1" fill="currentColor" stroke="none" />
+                  </svg>
+                  SURPRISE TOOL
+                </button>
+                <button
+                  type="button"
+                  className="home-hero__cmdk"
+                  onClick={openCommandPalette}
+                  aria-label="Open quick jump palette (⌘K)"
+                >
+                  <span className="kbd">⌘K</span>
+                  <span className="home-hero__cmdk-label">QUICK JUMP</span>
+                </button>
               </div>
               <ul className="home-hero__meta">
                 <li>
@@ -242,7 +294,7 @@ export function HomePage() {
               <OSWindow
                 className="home-hero__window"
                 title="studio.app"
-                titleMeta="peahen / bubblegum-chrome"
+                titleMeta={`peahen / ${activeLook.id}`}
                 tone="mint"
                 tape="tl"
                 noPadding
@@ -254,6 +306,24 @@ export function HomePage() {
                   </>
                 }
               >
+                <div className="home-hero__tabs" role="tablist" aria-label="Hero 3D Peahen looks">
+                  {HERO_TABS.map((tab) => {
+                    const active = activeLookId === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        className={cn('home-hero__tab', active && 'is-active')}
+                        onClick={() => applyLook(tab.id)}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
+                  <span className="home-hero__tabs-meta mono">LIVE 3D</span>
+                </div>
                 <Svg3DViewport
                   className="home-hero__viewport"
                   svg={PEAHEN_SVG}
@@ -261,10 +331,62 @@ export function HomePage() {
                   tuning={activeLook.tuning}
                   lighting={activeLook.lighting}
                   geometry={activeLook.geometry}
-                  motion={{ type: 'spin', duration: 10, playing: true }}
+                  motion={{ type: 'spin', duration: 10, playing: heroPlaying }}
                   camera={{ ...DEFAULT_CAMERA, preset: 'hero' }}
+                  guide="1:1"
+                  stage={heroBackdrop}
+                  onReady={(scene) => {
+                    heroSceneRef.current = scene;
+                  }}
                   ariaLabel="Live 3D preview of the NIHCAS peahen"
-                />
+                >
+                  <div className="stage-microbar home-hero__microbar" role="toolbar" aria-label="Hero stage controls">
+                    <button type="button" className="stage-microbar__btn" title="Reset camera (R)" onClick={resetHeroCamera}>
+                      <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M3.2 8a4.8 4.8 0 1 0 1.4-3.4" />
+                        <path d="M2.4 2.8v2.9h2.9" />
+                      </svg>
+                      <span>Reset Cam (R)</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="stage-microbar__btn"
+                      title="Pause / play loop (Space)"
+                      aria-pressed={!heroPlaying}
+                      onClick={() => setHeroPlaying((value) => !value)}
+                    >
+                      {heroPlaying ? (
+                        <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" fill="currentColor">
+                          <rect x="3.5" y="3" width="3.2" height="10" rx="0.6" />
+                          <rect x="9.3" y="3" width="3.2" height="10" rx="0.6" />
+                        </svg>
+                      ) : (
+                        <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" fill="currentColor">
+                          <path d="M4.5 3.2 12.5 8l-8 4.8z" />
+                        </svg>
+                      )}
+                      <span>{heroPlaying ? 'Pause' : 'Play'} (Space)</span>
+                    </button>
+                    <div className="stage-microbar__dots" role="group" aria-label="Stage backdrop">
+                      {HERO_BACKDROPS.map((option) => (
+                        <button
+                          key={option.id}
+                          type="button"
+                          className={cn('stage-microbar__dot', heroBackdrop === option.id && 'is-active')}
+                          style={{ background: `linear-gradient(135deg, ${option.glow}, ${option.bg})` }}
+                          aria-label={`Backdrop ${option.id}`}
+                          aria-pressed={heroBackdrop === option.id}
+                          title={`Backdrop: ${option.id}`}
+                          onClick={() => setHeroBackdrop(option.id)}
+                        />
+                      ))}
+                    </div>
+                    <span className="stage-microbar__live">
+                      <span className="stage-microbar__live-dot" aria-hidden="true" />
+                      LIVE WEBGL2 · 60FPS
+                    </span>
+                  </div>
+                </Svg3DViewport>
                 <div className="home-hero__tool-switch">
                   <span className="mono home-hero__tool-label">TOOLS</span>
                   <Link to="/tools/svg-to-3d" className="home-hero__tool-chip">SVG → 3D</Link>

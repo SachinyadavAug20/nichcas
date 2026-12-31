@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
@@ -49,8 +49,13 @@ export interface SharedStageApi {
   exportGlb: (compress?: boolean) => Promise<ArrayBuffer>;
   redraw: () => void;
   resize: (width: number, height: number) => void;
+  resetCamera: () => void;
+  setPlaying: (playing: boolean) => void;
+  setBackdrop: (backdrop: StudioBackdrop) => void;
   readonly canvas: HTMLCanvasElement;
 }
+
+const STAGE_BACKDROPS: StudioBackdrop[] = ['violet', 'obsidian', 'lilac', 'mint'];
 
 const VIDEO_FPS = 60;
 const VIDEO_SIZE = 1080;
@@ -299,6 +304,14 @@ export function SharedStage({
   const syncRef = useRef<(() => void) | null>(null);
   const buildRef = useRef(build);
   buildRef.current = build;
+  const [playing, setPlaying] = useState(motion.playing);
+  const [stageBackdrop, setStageBackdrop] = useState<StudioBackdrop>(backdrop);
+  useEffect(() => {
+    setPlaying(motion.playing);
+  }, [motion.playing]);
+  useEffect(() => {
+    setStageBackdrop(backdrop);
+  }, [backdrop]);
   const propsRef = useRef<{
     materialId: string;
     tuning: MaterialTuning | undefined;
@@ -309,8 +322,18 @@ export function SharedStage({
     baseName: string;
     flip: boolean;
     backdrop: StudioBackdrop;
-  }>({ materialId, tuning, lighting, motion, camera, guide, baseName, flip: false, backdrop: 'violet' });
-  propsRef.current = { materialId, tuning, lighting, motion, camera, guide, baseName, flip, backdrop };
+  }>({ materialId, tuning, lighting, motion: { ...motion, playing }, camera, guide, baseName, flip: false, backdrop });
+  propsRef.current = {
+    materialId,
+    tuning,
+    lighting,
+    motion: { ...motion, playing },
+    camera,
+    guide,
+    baseName,
+    flip,
+    backdrop: stageBackdrop,
+  };
 
   // ── Scene lifecycle: rebuilt whenever sceneKey changes ───────────────
   useEffect(() => {
@@ -857,6 +880,9 @@ export function SharedStage({
       controls.update();
     }
 
+    const fittedPosition = activeCamera.position.clone();
+    const fittedTarget = controls.target.clone();
+
     // Synchronous first frame + two follow-up frames so even idle/paused stages
     // always paint after layout/resize has settled.
     renderOnce(performance.now(), false);
@@ -908,6 +934,31 @@ export function SharedStage({
         startLoop();
       },
       resize,
+      resetCamera: () => {
+        cameraTween = null;
+        activeCamera.position.copy(fittedPosition);
+        controls.target.copy(fittedTarget);
+        activeCamera.lookAt(fittedTarget);
+        controls.update();
+        interacting = false;
+        dirty = true;
+        lastFrame = 0;
+        startLoop();
+      },
+      setPlaying: (next: boolean) => {
+        propsRef.current = {
+          ...propsRef.current,
+          motion: { ...propsRef.current.motion, playing: next },
+        };
+        dirty = true;
+        lastFrame = 0;
+        startLoop();
+      },
+      setBackdrop: (next: StudioBackdrop) => {
+        propsRef.current = { ...propsRef.current, backdrop: next };
+        applyLighting();
+        startLoop();
+      },
       get canvas() {
         return canvas;
       },
@@ -957,19 +1008,114 @@ export function SharedStage({
     else apiRef.current?.redraw();
   }, [materialId, tuning, lighting, motion, camera, guide, flip, backdrop]);
 
+  const togglePlaying = useCallback(() => {
+    setPlaying((prev) => {
+      const next = !prev;
+      apiRef.current?.setPlaying(next);
+      return next;
+    });
+  }, []);
+
+  const resetCamera = useCallback(() => {
+    apiRef.current?.resetCamera();
+  }, []);
+
+  const changeBackdrop = useCallback((next: StudioBackdrop) => {
+    setStageBackdrop(next);
+    apiRef.current?.setBackdrop(next);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.tagName === 'BUTTON' ||
+          target.tagName === 'A' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key.toLowerCase() === 'r') {
+        event.preventDefault();
+        resetCamera();
+      } else if (event.code === 'Space' || event.key === ' ') {
+        event.preventDefault();
+        togglePlaying();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [resetCamera, togglePlaying]);
+
   const css = guideCss(guide);
   return (
     <div
       ref={wrapperRef}
-      className={className}
+      className={className ? `shared-stage ${className}` : 'shared-stage'}
       style={{ position: 'relative', width: '100%', height: '100%', minHeight: 260, ...css } as CSSProperties }
     >
       <canvas ref={canvasRef} className="shared-stage__canvas" aria-label="3D stage" />
       {guide !== 'none' && (
         <div className="shared-stage__guide" style={css} aria-hidden="true">
-          <span>{guide.toUpperCase()} SAFE FRAME</span>
+          <span className="stage-safe-pill bg-black/85 text-[#7BF1A8] border border-white/25 px-2.5 py-0.5 font-mono text-[11px]">
+            {guide.toUpperCase()} SAFE FRAME
+          </span>
         </div>
       )}
+      <div className="stage-microbar" role="toolbar" aria-label="Stage controls">
+        <button type="button" className="stage-microbar__btn" title="Reset camera (R)" onClick={resetCamera}>
+          <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3.2 8a4.8 4.8 0 1 0 1.4-3.4" />
+            <path d="M2.4 2.8v2.9h2.9" />
+          </svg>
+          <span>Reset Cam (R)</span>
+        </button>
+        <button
+          type="button"
+          className="stage-microbar__btn"
+          title="Pause / play loop (Space)"
+          aria-pressed={!playing}
+          onClick={togglePlaying}
+        >
+          {playing ? (
+            <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" fill="currentColor">
+              <rect x="3.5" y="3" width="3.2" height="10" rx="0.6" />
+              <rect x="9.3" y="3" width="3.2" height="10" rx="0.6" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" fill="currentColor">
+              <path d="M4.5 3.2 12.5 8l-8 4.8z" />
+            </svg>
+          )}
+          <span>{playing ? 'Pause' : 'Play'} (Space)</span>
+        </button>
+        <div className="stage-microbar__dots" role="group" aria-label="Stage backdrop">
+          {STAGE_BACKDROPS.map((option) => {
+            const colors = BACKDROP_COLORS[option];
+            return (
+              <button
+                key={option}
+                type="button"
+                className={`stage-microbar__dot${stageBackdrop === option ? ' is-active' : ''}`}
+                style={{ background: `linear-gradient(135deg, ${colors.glow}, ${colors.bg})` }}
+                aria-label={`Backdrop ${option}`}
+                aria-pressed={stageBackdrop === option}
+                title={`Backdrop: ${option}`}
+                onClick={() => changeBackdrop(option)}
+              />
+            );
+          })}
+        </div>
+        <span className="stage-microbar__live">
+          <span className="stage-microbar__live-dot" aria-hidden="true" />
+          LIVE WEBGL2 · 60FPS
+        </span>
+      </div>
     </div>
   );
 }

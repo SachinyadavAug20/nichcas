@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { MenuBar } from './components/chrome/MenuBar';
 import { Toaster } from './components/chrome/Toaster';
@@ -9,47 +9,84 @@ import { AppErrorBoundary } from './components/ui/AppErrorBoundary';
 import { usePreferences } from './store/usePreferences';
 import { seedCustomPresets, seedExports, seedProjects } from './lib/db';
 
-import { HomePage } from './pages/Home';
-import { FeaturesPage } from './pages/marketing/Features';
-import { PricingPage } from './pages/marketing/Pricing';
-import { ComparePage } from './pages/marketing/Compare';
-import { UseCasePage } from './pages/marketing/UseCases';
-import { ChangelogPage } from './pages/marketing/Changelog';
-import { AboutPage } from './pages/marketing/About';
-import { LoginPage, SignupPage, MagicLinkPage, AuthCallbackPage } from './pages/auth/AuthPages';
-import OnboardingPage from './pages/OnboardingPage';
-import StudioPage from './pages/studio/StudioPage';
-import StudioNewPage from './pages/studio/StudioNewPage';
-import { ToolsPage } from './pages/tools/ToolsPage';
-import { ShaderLabPage } from './pages/tools/ShaderLabPage';
-import { DitherLabPage } from './pages/tools/DitherLabPage';
-import { MockupStagePage } from './pages/tools/MockupStagePage';
-import { KineticTypePage } from './pages/tools/KineticTypePage';
-import { PixelForgePage } from './pages/tools/PixelForgePage';
-import { TextureLabPage } from './pages/tools/TextureLabPage';
-import { PaletteLabPage } from './pages/tools/PaletteLabPage';
-import { Text3DPage } from './pages/tools/Text3DPage';
-import { HoloCardPage } from './pages/tools/HoloCardPage';
-import { Doodle3DPage } from './pages/tools/Doodle3DPage';
-import { Coin3DPage } from './pages/tools/Coin3DPage';
-import { Vinyl3DPage } from './pages/tools/Vinyl3DPage';
-import { Charm3DPage } from './pages/tools/Charm3DPage';
-import { Cassette3DPage } from './pages/tools/Cassette3DPage';
-import { Capsule3DPage } from './pages/tools/Capsule3DPage';
-import { Ticket3DPage } from './pages/tools/Ticket3DPage';
-import { Polaroid3DPage } from './pages/tools/Polaroid3DPage';
-import { Can3DPage } from './pages/tools/Can3DPage';
-import { Qr3DPage } from './pages/tools/Qr3DPage';
-import DesktopPage from './pages/tools/DesktopPage';
-import { ShowcasePage, ShowcaseDetailPage, CreatorPage } from './pages/community/ShowcasePages';
-import PresetsPage from './pages/community/PresetsPage';
-import SubmitPage from './pages/community/SubmitPage';
-import { ProjectsPage, ExportsPage, SavedPresetsPage } from './pages/account/ProjectsPages';
-import { SettingsPage, BillingPage, CheckoutSuccessPage } from './pages/account/SettingsPages';
-import { DocsPage, SvgGuidePage } from './pages/docs/DocsPages';
-import { BrandPage } from './pages/docs/BrandPage';
-import { PrivacyPage, TermsPage } from './pages/docs/LegalPages';
-import { NotFoundPage, ServerErrorPage } from './pages/errors/ErrorPages';
+const HomePage = lazy(() => import('./pages/Home').then((m) => ({ default: m.HomePage })));
+const FeaturesPage = lazy(() => import('./pages/marketing/Features').then((m) => ({ default: m.FeaturesPage })));
+const PricingPage = lazy(() => import('./pages/marketing/Pricing').then((m) => ({ default: m.PricingPage })));
+const ComparePage = lazy(() => import('./pages/marketing/Compare').then((m) => ({ default: m.ComparePage })));
+const UseCasePage = lazy(() => import('./pages/marketing/UseCases').then((m) => ({ default: m.UseCasePage })));
+const ChangelogPage = lazy(() => import('./pages/marketing/Changelog').then((m) => ({ default: m.ChangelogPage })));
+const AboutPage = lazy(() => import('./pages/marketing/About').then((m) => ({ default: m.AboutPage })));
+const LoginPage = lazy(() => import('./pages/auth/AuthPages').then((m) => ({ default: m.LoginPage })));
+const SignupPage = lazy(() => import('./pages/auth/AuthPages').then((m) => ({ default: m.SignupPage })));
+const MagicLinkPage = lazy(() => import('./pages/auth/AuthPages').then((m) => ({ default: m.MagicLinkPage })));
+const AuthCallbackPage = lazy(() => import('./pages/auth/AuthPages').then((m) => ({ default: m.AuthCallbackPage })));
+const OnboardingPage = lazy(() => import('./pages/OnboardingPage'));
+const StudioPage = lazy(() => import('./pages/studio/StudioPage'));
+const StudioNewPage = lazy(() => import('./pages/studio/StudioNewPage'));
+const ToolsPage = lazy(() => import('./pages/tools/ToolsPage').then((m) => ({ default: m.ToolsPage })));
+const ShaderLabPage = lazy(() => import('./pages/tools/ShaderLabPage').then((m) => ({ default: m.ShaderLabPage })));
+const DitherLabPage = lazy(() => import('./pages/tools/DitherLabPage').then((m) => ({ default: m.DitherLabPage })));
+const MockupStagePage = lazy(() => import('./pages/tools/MockupStagePage').then((m) => ({ default: m.MockupStagePage })));
+const KineticTypePage = lazy(() => import('./pages/tools/KineticTypePage').then((m) => ({ default: m.KineticTypePage })));
+const PixelForgePage = lazy(() => import('./pages/tools/PixelForgePage').then((m) => ({ default: m.PixelForgePage })));
+const TextureLabPage = lazy(() => import('./pages/tools/TextureLabPage').then((m) => ({ default: m.TextureLabPage })));
+const PaletteLabPage = lazy(() => import('./pages/tools/PaletteLabPage').then((m) => ({ default: m.PaletteLabPage })));
+const Text3DPage = lazy(() => import('./pages/tools/Text3DPage').then((m) => ({ default: m.Text3DPage })));
+const HoloCardPage = lazy(() => import('./pages/tools/HoloCardPage').then((m) => ({ default: m.HoloCardPage })));
+const Doodle3DPage = lazy(() => import('./pages/tools/Doodle3DPage').then((m) => ({ default: m.Doodle3DPage })));
+const Coin3DPage = lazy(() => import('./pages/tools/Coin3DPage').then((m) => ({ default: m.Coin3DPage })));
+const Vinyl3DPage = lazy(() => import('./pages/tools/Vinyl3DPage').then((m) => ({ default: m.Vinyl3DPage })));
+const Charm3DPage = lazy(() => import('./pages/tools/Charm3DPage').then((m) => ({ default: m.Charm3DPage })));
+const Cassette3DPage = lazy(() => import('./pages/tools/Cassette3DPage').then((m) => ({ default: m.Cassette3DPage })));
+const Capsule3DPage = lazy(() => import('./pages/tools/Capsule3DPage').then((m) => ({ default: m.Capsule3DPage })));
+const Ticket3DPage = lazy(() => import('./pages/tools/Ticket3DPage').then((m) => ({ default: m.Ticket3DPage })));
+const Polaroid3DPage = lazy(() => import('./pages/tools/Polaroid3DPage').then((m) => ({ default: m.Polaroid3DPage })));
+const Can3DPage = lazy(() => import('./pages/tools/Can3DPage').then((m) => ({ default: m.Can3DPage })));
+const Qr3DPage = lazy(() => import('./pages/tools/Qr3DPage').then((m) => ({ default: m.Qr3DPage })));
+const DesktopPage = lazy(() => import('./pages/tools/DesktopPage'));
+const ShowcasePage = lazy(() => import('./pages/community/ShowcasePages').then((m) => ({ default: m.ShowcasePage })));
+const ShowcaseDetailPage = lazy(() => import('./pages/community/ShowcasePages').then((m) => ({ default: m.ShowcaseDetailPage })));
+const CreatorPage = lazy(() => import('./pages/community/ShowcasePages').then((m) => ({ default: m.CreatorPage })));
+const PresetsPage = lazy(() => import('./pages/community/PresetsPage'));
+const SubmitPage = lazy(() => import('./pages/community/SubmitPage'));
+const ProjectsPage = lazy(() => import('./pages/account/ProjectsPages').then((m) => ({ default: m.ProjectsPage })));
+const ExportsPage = lazy(() => import('./pages/account/ProjectsPages').then((m) => ({ default: m.ExportsPage })));
+const SavedPresetsPage = lazy(() => import('./pages/account/ProjectsPages').then((m) => ({ default: m.SavedPresetsPage })));
+const SettingsPage = lazy(() => import('./pages/account/SettingsPages').then((m) => ({ default: m.SettingsPage })));
+const BillingPage = lazy(() => import('./pages/account/SettingsPages').then((m) => ({ default: m.BillingPage })));
+const CheckoutSuccessPage = lazy(() => import('./pages/account/SettingsPages').then((m) => ({ default: m.CheckoutSuccessPage })));
+const DocsPage = lazy(() => import('./pages/docs/DocsPages').then((m) => ({ default: m.DocsPage })));
+const SvgGuidePage = lazy(() => import('./pages/docs/DocsPages').then((m) => ({ default: m.SvgGuidePage })));
+const BrandPage = lazy(() => import('./pages/docs/BrandPage').then((m) => ({ default: m.BrandPage })));
+const PrivacyPage = lazy(() => import('./pages/docs/LegalPages').then((m) => ({ default: m.PrivacyPage })));
+const TermsPage = lazy(() => import('./pages/docs/LegalPages').then((m) => ({ default: m.TermsPage })));
+const NotFoundPage = lazy(() => import('./pages/errors/ErrorPages').then((m) => ({ default: m.NotFoundPage })));
+const ServerErrorPage = lazy(() => import('./pages/errors/ErrorPages').then((m) => ({ default: m.ServerErrorPage })));
+
+function RouteLoading({ label = 'Loading workspace' }: { label?: string }) {
+  return (
+    <div className="route-loading" role="status" aria-live="polite" aria-label={label}>
+      <div className="route-loading__window">
+        <div className="route-loading__bar">
+          <span className="route-loading__dots" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+          <span className="route-loading__title">nihcas.app</span>
+          <span className="route-loading__meta">OS 9 · LOCAL</span>
+        </div>
+        <div className="route-loading__body">
+          <span className="route-loading__spinner" aria-hidden="true" />
+          <span className="route-loading__label">{label}…</span>
+          <span className="route-loading__track" aria-hidden="true">
+            <i />
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function ToolBoundary({ name, children }: { name: string; children: ReactNode }) {
   return <AppErrorBoundary scope={name}>{children}</AppErrorBoundary>;
@@ -137,7 +174,8 @@ export function App() {
       <PixelCursorSync />
       <MenuBar />
       <div className={isStudio ? 'app-body app-body--studio' : 'app-body'}>
-        <Routes>
+        <Suspense fallback={<RouteLoading />}>
+          <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/features" element={<FeaturesPage />} />
           <Route path="/pricing" element={<PricingPage />} />
@@ -202,7 +240,8 @@ export function App() {
           <Route path="/500" element={<ServerErrorPage />} />
           <Route path="/404" element={<NotFoundPage />} />
           <Route path="*" element={<NotFoundPage />} />
-        </Routes>
+          </Routes>
+        </Suspense>
       </div>
       <CommandPalette
         open={commandOpen}

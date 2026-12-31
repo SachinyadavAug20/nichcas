@@ -52,7 +52,17 @@ export function SettingsPage() {
     useShallow((s) => ({ handle: s.handle, email: s.email, provider: s.provider, plan: s.plan, passExpiresAt: s.passExpiresAt, memberSince: s.memberSince, signOut: s.signOut })),
   );
   const plan = effectivePlan(rawPlan, passExpiresAt);
-  const prefs = usePreferences();
+  const { defaultFormat, viewportTheme, pixelCursor, setDefaultFormat, setViewportTheme, setPixelCursor } =
+    usePreferences(
+      useShallow((s) => ({
+        defaultFormat: s.defaultFormat,
+        viewportTheme: s.viewportTheme,
+        pixelCursor: s.pixelCursor,
+        setDefaultFormat: s.setDefaultFormat,
+        setViewportTheme: s.setViewportTheme,
+        setPixelCursor: s.setPixelCursor,
+      })),
+    );
   const [handleValue, setHandleValue] = useState(handle ?? '');
   const [handleError, setHandleError] = useState<string | null>(null);
   const [resetOpen, setResetOpen] = useState(false);
@@ -192,7 +202,7 @@ export function SettingsPage() {
               </h3>
               <div className="format-grid" role="group" aria-label="Default export format">
                 {EXPORT_FORMATS.map((item) => {
-                  const active = prefs.defaultFormat === item.id;
+                  const active = defaultFormat === item.id;
                   return (
                     <button
                       key={item.id}
@@ -200,7 +210,7 @@ export function SettingsPage() {
                       className={cn('format-pick', active && 'is-active')}
                       aria-pressed={active}
                       onClick={() => {
-                        prefs.setDefaultFormat(item.id);
+                        setDefaultFormat(item.id);
                         toast(`Default export format: ${item.label}.`, 'success');
                       }}
                     >
@@ -222,7 +232,7 @@ export function SettingsPage() {
               </h3>
               <div className="theme-picks" role="group" aria-label="Studio viewport theme">
                 {THEMES.map((theme) => {
-                  const active = prefs.viewportTheme === theme.id;
+                  const active = viewportTheme === theme.id;
                   return (
                     <button
                       key={theme.id}
@@ -230,7 +240,7 @@ export function SettingsPage() {
                       className={cn('theme-pick', active && 'is-active')}
                       aria-pressed={active}
                       onClick={() => {
-                        prefs.setViewportTheme(theme.id);
+                        setViewportTheme(theme.id);
                         toast(`Stage theme: ${theme.label}.`, 'success');
                       }}
                     >
@@ -250,9 +260,9 @@ export function SettingsPage() {
                 <small>ONE LITTLE SWITCH</small>
               </h3>
               <Toggle
-                checked={prefs.pixelCursor}
+                checked={pixelCursor}
                 onChange={(checked) => {
-                  prefs.setPixelCursor(checked);
+                  setPixelCursor(checked);
                   toast(checked ? 'Pixel cursor on. Very OS 9.' : 'Pixel cursor off.', 'info');
                 }}
                 label="Pixel cursor"

@@ -134,12 +134,16 @@ export default function StudioPage() {
   const projectName = useStudio((state) => state.projectName);
   const svg = useStudio((state) => state.svg);
   const materialId = useStudio((state) => state.materialId);
-  const tuning = useStudio((state) => state.tuning);
-  const lighting = useStudio((state) => state.lighting);
-  const geometry = useStudio((state) => state.geometry);
-  const camera = useStudio((state) => state.camera);
-  const motion = useStudio((state) => state.motion);
-  const layers = useStudio((state) => state.layers);
+  const { tuning, lighting, geometry, camera, motion, layers } = useStudio(
+    useShallow((state) => ({
+      tuning: state.tuning,
+      lighting: state.lighting,
+      geometry: state.geometry,
+      camera: state.camera,
+      motion: state.motion,
+      layers: state.layers,
+    })),
+  );
   const simplifyCurves = useStudio((state) => state.simplifyCurves);
   const repairWinding = useStudio((state) => state.repairWinding);
   const activeTool = useStudio((state) => state.activeTool);
@@ -699,6 +703,7 @@ export default function StudioPage() {
             motion={motion}
             camera={camera}
             layers={layers}
+            guide={camera.guide}
             stage={viewportTheme}
             showGround
             className="studio__viewport"
@@ -708,13 +713,34 @@ export default function StudioPage() {
           >
             <div className="stage-overlay stage-overlay--tl">
               <span className="stage-chip stage-chip--live">
-                <span className="stage-chip__dot" aria-hidden="true" /> LIVE WEBGL2
+                <span className="stage-chip__dot" aria-hidden="true" /> LIVE WEBGL2 · 60FPS
               </span>
               <span className="stage-chip">
                 {stats
                   ? `${stats.triangles.toLocaleString('en-US')} TRI · ${stats.layers.length} ${stats.layers.length === 1 ? 'LAYER' : 'LAYERS'}`
                   : 'COMPILING MESH…'}
               </span>
+              <div className="stage-microbar__dots" role="group" aria-label="Stage backdrop">
+                {(['violet', 'obsidian', 'light'] as const).map((theme) => (
+                  <button
+                    key={theme}
+                    type="button"
+                    className={cn('stage-microbar__dot', viewportTheme === theme && 'is-active')}
+                    style={{
+                      background:
+                        theme === 'violet'
+                          ? 'linear-gradient(135deg, #7a3cff, #1a0d2e)'
+                          : theme === 'obsidian'
+                            ? 'linear-gradient(135deg, #3a235c, #0b0712)'
+                            : 'linear-gradient(135deg, #f4efff, #e6dcfa)',
+                    }}
+                    aria-label={`Backdrop ${theme}`}
+                    aria-pressed={viewportTheme === theme}
+                    title={`Backdrop: ${theme}`}
+                    onClick={() => usePreferences.getState().setViewportTheme(theme)}
+                  />
+                ))}
+              </div>
             </div>
 
             <div className="stage-overlay stage-overlay--tr">
@@ -730,7 +756,7 @@ export default function StudioPage() {
               </button>
               <button type="button" className="stage-btn" title="Reset camera (R)" onClick={resetCamera}>
                 <RotateCcw size={15} aria-hidden="true" />
-                <span>RESET CAM</span>
+                <span>Reset Cam (R)</span>
               </button>
             </div>
 
@@ -757,7 +783,8 @@ export default function StudioPage() {
                 <span className="stage-transport__label">
                   {motion.type === 'none'
                     ? 'STILL'
-                    : `${motion.type === 'spinBob' ? 'SPIN + BOB' : motion.type.toUpperCase()} · ${motion.duration.toFixed(1)}S`}
+                    : `${motion.type === 'spinBob' ? 'SPIN + BOB' : motion.type.toUpperCase()} · ${motion.duration.toFixed(1)}S`}{' '}
+                  · {motion.playing ? 'Pause' : 'Play'} (Space)
                 </span>
               </button>
               <span className="stage-hint-text">DRAG TO ORBIT · SCROLL TO ZOOM</span>

@@ -260,6 +260,9 @@ export function CommandPalette({ open, onClose, onRandomTool }: CommandPalettePr
                 </button>
               )}
             </div>
+            <div className="command-palette__footer" aria-hidden="true">
+              ↑↓ Navigate · ↵ Open · Esc Close
+            </div>
           </div>
         </div>
       </div>

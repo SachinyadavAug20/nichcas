@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import {
   ArrowUpDown,
   Ban,
@@ -43,9 +44,9 @@ interface LayersPanelProps {
 }
 
 export function LayersPanel({ stats }: LayersPanelProps) {
-  const layers = useStudio((state) => state.layers);
-  const setLayer = useStudio((state) => state.setLayer);
-  const resetLayers = useStudio((state) => state.resetLayers);
+  const { layers, setLayer, resetLayers } = useStudio(
+    useShallow((state) => ({ layers: state.layers, setLayer: state.setLayer, resetLayers: state.resetLayers })),
+  );
 
   if (!stats || stats.layers.length === 0) {
     return (
@@ -134,15 +135,21 @@ const TOOL_GUIDE: Record<string, { title: string; copy: string; slider: string }
 
 export function MaterialsPanel({ onRequirePro }: MaterialsPanelProps) {
   const materialId = useStudio((state) => state.materialId);
-  const tuning = useStudio((state) => state.tuning);
-  const geometry = useStudio((state) => state.geometry);
+  const { tuning, geometry, lighting, setActiveTool, applyPreset } = useStudio(
+    useShallow((state) => ({
+      tuning: state.tuning,
+      geometry: state.geometry,
+      lighting: state.lighting,
+      setActiveTool: state.setActiveTool,
+      applyPreset: state.applyPreset,
+    })),
+  );
   const activeTool = useStudio((state) => state.activeTool);
   const simplifyCurves = useStudio((state) => state.simplifyCurves);
   const setMaterial = useStudio((state) => state.setMaterial);
   const setTuning = useStudio((state) => state.setTuning);
   const setGeometry = useStudio((state) => state.setGeometry);
-  const setActiveTool = useStudio((state) => state.setActiveTool);
-  const applyPreset = useStudio((state) => state.applyPreset);
+  const setLighting = useStudio((state) => state.setLighting);
   const plan = useSession((state) => state.plan);
 
   const [saving, setSaving] = useState(false);
@@ -387,8 +394,9 @@ export function MaterialsPanel({ onRequirePro }: MaterialsPanelProps) {
    ───────────────────────────────────────────────────────────── */
 
 export function LightingPanel() {
-  const lighting = useStudio((state) => state.lighting);
-  const setLighting = useStudio((state) => state.setLighting);
+  const { lighting, setLighting } = useStudio(
+    useShallow((state) => ({ lighting: state.lighting, setLighting: state.setLighting })),
+  );
   return (
     <div className="stack">
       <div className="rig-preview" aria-hidden="true">
@@ -490,8 +498,9 @@ const CAMERA_PRESETS: Array<{ id: CameraPreset; label: string; hint: string }> =
 ];
 
 export function CameraPanel() {
-  const camera = useStudio((state) => state.camera);
-  const setCamera = useStudio((state) => state.setCamera);
+  const { camera, setCamera } = useStudio(
+    useShallow((state) => ({ camera: state.camera, setCamera: state.setCamera })),
+  );
   return (
     <div className="stack">
       <section className="panel-section">
@@ -591,8 +600,9 @@ const MOTIONS: Array<{ id: MotionType; label: string; copy: string; icon: typeof
 ];
 
 export function MotionPanel() {
-  const motion = useStudio((state) => state.motion);
-  const setMotion = useStudio((state) => state.setMotion);
+  const { motion, setMotion } = useStudio(
+    useShallow((state) => ({ motion: state.motion, setMotion: state.setMotion })),
+  );
   const frames = Math.max(1, Math.round(motion.duration * 60));
 
   return (

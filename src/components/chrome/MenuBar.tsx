@@ -11,8 +11,6 @@ import {
   Sparkles,
   Ticket,
   Type,
-  Volume2,
-  VolumeX,
   Zap,
   X,
   Link2,
@@ -21,7 +19,39 @@ import { BrandLogo } from '../brand/BrandLogo';
 import { Pill } from '../ui/Pill';
 import { useSession } from '../../store/useSession';
 import { cn } from '../../lib/utils';
-import { playSfx } from '../../lib/soundFx';
+import { isSfxEnabled, playSfx, setSfxEnabled } from '../../lib/soundFx';
+
+function SpeakerIcon({ on }: { on: boolean }) {
+  return (
+    <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2.2 5.8h2.1L7 3.4v9.2l-2.7-2.4H2.2z" fill="currentColor" stroke="currentColor" />
+      {on ? (
+        <>
+          <path d="M9.3 5.3a3.6 3.6 0 0 1 0 5.4" />
+          <path d="M11.4 3.4a6.2 6.2 0 0 1 0 9.2" />
+        </>
+      ) : (
+        <>
+          <path d="M9.6 6.1 13.4 9.9" />
+          <path d="M13.4 6.1 9.6 9.9" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+function DiceIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
+      <rect x="2.2" y="2.2" width="11.6" height="11.6" rx="2.4" />
+      <circle cx="5.4" cy="5.4" r="1" fill="currentColor" stroke="none" />
+      <circle cx="10.6" cy="10.6" r="1" fill="currentColor" stroke="none" />
+      <circle cx="8" cy="8" r="1" fill="currentColor" stroke="none" />
+      <circle cx="10.6" cy="5.4" r="1" fill="currentColor" stroke="none" />
+      <circle cx="5.4" cy="10.6" r="1" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
 
 const TOOL_ICONS: Record<string, typeof Box> = {
   '/tools/svg-to-3d': Box,
@@ -78,7 +108,7 @@ const NAV_LINKS = [
 export function MenuBar() {
   const [toolsOpen, setToolsOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [sfxOn, setSfxOn] = useState(true);
+  const [sfxOn, setSfxOn] = useState(() => isSfxEnabled());
   const toolsRef = useRef<HTMLDivElement>(null);
   const brandRef = useRef<HTMLAnchorElement>(null);
   const location = useLocation();
@@ -102,8 +132,17 @@ export function MenuBar() {
   const toggleSfx = useCallback(() => {
     const next = !sfxOn;
     setSfxOn(next);
-    playSfx(next ? 'pop' : 'click');
+    setSfxEnabled(next);
+    if (next) playSfx('pop');
   }, [sfxOn]);
+
+  const openRandomTool = useCallback(() => {
+    playSfx('click');
+    const tools = TOOL_LINKS.map((tool) => tool.to);
+    const pick = tools[Math.floor(Math.random() * tools.length)];
+    setToolsOpen(false);
+    navigate(pick);
+  }, [navigate]);
 
   useEffect(() => {
     setToolsOpen(false);
@@ -154,7 +193,6 @@ export function MenuBar() {
         <BrandLogo
           className={cn('menubar__brand', 'brand-clickable')}
           ref={brandRef}
-          compact
           framed
           onClick={clickBrand}
         />
@@ -243,10 +281,19 @@ export function MenuBar() {
           className={cn('menubar__sfx', sfxOn && 'menubar__sfx--on')}
           aria-label={sfxOn ? 'Sound effects on' : 'Sound effects off'}
           aria-pressed={sfxOn}
-          title={sfxOn ? '🔊 SFX On' : '🔇 SFX Off'}
+          title={sfxOn ? 'SFX On' : 'SFX Off'}
           onClick={toggleSfx}
         >
-          {sfxOn ? <Volume2 size={15} aria-hidden="true" /> : <VolumeX size={15} aria-hidden="true" />}
+          <SpeakerIcon on={sfxOn} />
+        </button>
+        <button
+          type="button"
+          className="menubar__sfx menubar__dice"
+          aria-label="Surprise tool — open a random tool"
+          title="Surprise tool"
+          onClick={openRandomTool}
+        >
+          <DiceIcon />
         </button>
       </div>
 

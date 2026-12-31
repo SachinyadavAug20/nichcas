@@ -263,8 +263,8 @@ body {
   }
 
   .home-hero__title {
-    font-size: clamp(46px, 11vw, 84px);
-    margin-bottom: 20px;
+    font-size: clamp(2rem, 8vw, 3rem);
+    margin-bottom: 18px;
   }
 
   .home-hero__lead {
@@ -276,7 +276,7 @@ body {
     width: 100%;
     max-width: 540px;
     margin: 0 auto;
-    padding: 22px 8px 12px;
+    padding: 26px 8px 24px;
   }
 
   .home-hero__window {
@@ -288,18 +288,18 @@ body {
   }
 
   .home-hero__float--a {
-    top: -2px;
-    right: 0;
+    top: 0;
+    right: 8px;
   }
 
   .home-hero__float--b {
-    bottom: 20px;
-    left: 0;
+    bottom: 0;
+    left: 8px;
   }
 
   .home-hero__badge {
-    top: -12px;
-    left: -4px;
+    top: 150px;
+    left: 0;
   }
 
   .step-grid {
@@ -371,12 +371,16 @@ body {
 
 @media (max-width: 600px) {
   .home-hero__title {
-    font-size: clamp(42px, 12.6vw, 64px);
+    font-size: clamp(1.75rem, 9.4vw, 2.5rem);
   }
 
-  .home-hero__stickers {
-    gap: 8px;
-    margin-bottom: 20px;
+  .home-hero__ctas {
+    gap: 10px;
+  }
+
+  .home-hero__cmdk {
+    width: 100%;
+    justify-content: center;
   }
 
   .home-hero__ctas {
@@ -394,7 +398,7 @@ body {
   }
 
   .home-hero__badge {
-    top: -8px;
+    top: 120px;
     left: 0;
     width: 72px;
     height: 72px;
@@ -402,7 +406,7 @@ body {
   }
 
   .home-hero__float--b {
-    bottom: 16px;
+    bottom: 0;
   }
 
   .home-hero__viewport {

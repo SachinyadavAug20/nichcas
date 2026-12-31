@@ -95,12 +95,39 @@ const VERSIONS: Array<{
   { version: 5, modules: 37, dataBytes: 134, ecBytes: 28, ecBlocks: 1, dataBytesPerBlock: 134, ecBytesPerBlock: 28 },
 ];
 
+// Count modules actually placeable for data, mirroring the `reserve` logic in
+// the placement loop (finder/alignment/timing/format reserved, plus row/col 6).
+function freeModuleCount(M: number): number {
+  let free = 0;
+  for (let y = 0; y < M; y += 1) {
+    for (let x = 0; x < M; x += 1) {
+      const fx = x < 7 || x > M - 8;
+      const fy = y < 7 || y > M - 8;
+      if ((fx && fy) || x === 6 || y === 6) continue;
+      let reserved = false;
+      for (const cx of [6, M - 7]) {
+        for (const cy of [6, M - 7]) {
+          if (Math.abs(x - cx) <= 2 && Math.abs(y - cy) <= 2) reserved = true;
+        }
+      }
+      if (reserved) continue;
+      free += 1;
+    }
+  }
+  return free;
+}
+
 function selectVersion(byteLen: number): number | null {
+  // The number of modules available for data is less than the total module
+  // count because finder/timing/alignment/format modules are reserved. Pick
+  // the smallest version whose *placeable* module count can actually hold the
+  // data bits, otherwise the placement loop below can run forever.
+  const dataBits = (4 + 8 + byteLen * 8 + 7) & ~7; // mode + char count + data, byte-aligned
   for (const v of VERSIONS) {
-    // Approximate: header bits + data bits must fit in dataBytes.
-    const bitsNeeded = 4 + 8 + byteLen * 8; // mode + char count + data
-    const bitsAvail = v.dataBytes * 8;
-    if (bitsNeeded <= bitsAvail) return v.version;
+    const free = freeModuleCount(v.modules);
+    // Reserve headroom for EC + terminator + padding: total codeword bits.
+    const totalBits = v.dataBytes * 8;
+    if (dataBits <= totalBits && totalBits <= free) return v.version;
   }
   return null;
 }
@@ -232,7 +259,13 @@ export function encodeQR(text: string): boolean[][] {
   let x = M - 1;
   let y = M - 1;
   let direction = -1; // -1 = up, +1 = down
+  // Backstop: never iterate more than a small multiple of the module count so
+  // the encoder can never hang, even if the version is too small for the data.
+  const maxIter = M * M * 6;
+  let iter = 0;
   while (bitIdx < allBits.length) {
+    iter += 1;
+    if (iter > maxIter) break;
     for (let k = 0; k < 2; k += 1) {
       const cx = x - k;
       for (let dy = 0; dy < 2; dy += 1) {

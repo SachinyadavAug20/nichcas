@@ -41,53 +41,93 @@ function defaultLighting(): LightingSettings {
 }
 
 /** Draw a charm face: image clipped to a circle with white die-cut border. */
-function charmTexture({ photo, presetSvg }: { photo: string | null; presetSvg: string | null }): HTMLCanvasElement {
+function charmTexture({
+  photo,
+  presetSvg,
+  onReady,
+}: {
+  photo: string | null;
+  presetSvg: string | null;
+  onReady?: () => void;
+}): HTMLCanvasElement {
   const s = 4;
   const size = 1024 * s;
   const c = document.createElement('canvas');
   c.width = size;
   c.height = size;
   const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, size, size);
-  const cx = size / 2;
-  const cy = size / 2;
-  const r = size * 0.42;
-  const border = 42 * s;
 
-  // White die-cut border (slightly larger circle behind).
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath();
-  ctx.arc(cx, cy, r + border, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = '#000';
-  ctx.lineWidth = 10 * s;
-  ctx.beginPath();
-  ctx.arc(cx, cy, r + border, 0, Math.PI * 2);
-  ctx.stroke();
+  const drawFace = (img?: HTMLImageElement | null) => {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, size, size);
+    const cx = size / 2;
+    const cy = size / 2;
+    const r = size * 0.42;
+    const border = 42 * s;
 
-  // Image clipped to circle.
-  if (photo) {
-    const img = new Image();
-    img.src = photo;
-    ctx.save();
+    // Pastel disc.
+    ctx.fillStyle = '#ffe57f';
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.clip();
-    ctx.drawImage(img, cx - r, cy - r, r * 2, r * 2);
-    ctx.restore();
-  } else if (presetSvg) {
-    const img = new Image();
-    img.src = presetSvg;
-    ctx.drawImage(img, cx - r * 0.7, cy - r * 0.7, r * 1.4, r * 1.4);
-  }
+    ctx.fill();
 
-  // Outline the inner image circle.
-  ctx.strokeStyle = '#000';
-  ctx.lineWidth = 8 * s;
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.stroke();
+    if (img) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.fillStyle = '#ff9ad5';
+      ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+      ctx.drawImage(img, cx - r * 0.74, cy - r * 0.74, r * 1.48, r * 1.48);
+      ctx.restore();
+    } else {
+      // Immediate dark heart silhouette so the charm is never blank.
+      ctx.fillStyle = '#1a0d2e';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + r * 0.62);
+      ctx.bezierCurveTo(cx - r * 0.95, cy + r * 0.1, cx - r * 0.62, cy - r * 0.62, cx, cy - r * 0.22);
+      ctx.bezierCurveTo(cx + r * 0.62, cy - r * 0.62, cx + r * 0.95, cy + r * 0.1, cx, cy + r * 0.62);
+      ctx.fill();
+    }
+
+    // White die-cut border ring + ink outline.
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = border * 1.4;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + border * 0.55, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 10 * s;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + border, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 8 * s;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.stroke();
+  };
+
+  drawFace(null);
+
+  const src = photo ?? presetSvg;
+  if (src) {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        drawFace(img);
+        onReady?.();
+      } catch {
+        // keep the immediate silhouette
+      }
+    };
+    img.onerror = () => {};
+    if (src.trim().startsWith('<svg')) {
+      const sized = src.replace('<svg ', '<svg width="512" height="512" ');
+      img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(sized)}`;
+    } else {
+      img.src = src;
+    }
+  }
   return c;
 }
 
@@ -130,8 +170,20 @@ export function Charm3DPage() {
 
   const build = useCallback(() => {
     const root = new THREE.Group();
-    const tex = new THREE.CanvasTexture(charmTexture({ photo, presetSvg: preset?.svg ?? null }));
+    let tex: THREE.CanvasTexture | null = null;
+    const canvas = charmTexture({
+      photo,
+      presetSvg: preset?.svg ?? null,
+      onReady: () => {
+        if (tex) tex.needsUpdate = true;
+      },
+    });
+    tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
+
+    // Depth slider is in 0-60 "u" units; scale into world space so the
+    // silhouette is never stretched into a 22-unit rod.
+    const d = THREE.MathUtils.clamp(depth / 120, 0.08, 0.6);
 
     // Charm face (glossy acrylic/epoxy).
     const faceMat = new THREE.MeshPhysicalMaterial({
@@ -141,36 +193,46 @@ export function Charm3DPage() {
       roughness: 0.12,
       clearcoat: 1,
       clearcoatRoughness: 0.02,
-      envMapIntensity: 1.5,
+      envMapIntensity: 1.3,
+      emissive: new THREE.Color('#3a1b45'),
+      emissiveIntensity: 0.12,
     });
     const charmR = 1.0;
-    const face = new THREE.Mesh(new THREE.CylinderGeometry(charmR, charmR, depth, 64), faceMat);
+    const face = new THREE.Mesh(new THREE.CylinderGeometry(charmR, charmR, d, 64), faceMat);
     face.rotation.x = Math.PI / 2;
     root.add(face);
 
-    // White die-cut border (thicker ring behind the face).
-    const borderMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
-    const border = new THREE.Mesh(new THREE.CylinderGeometry(charmR + 0.14, charmR + 0.14, depth + 0.04, 64), borderMat);
+    // White die-cut border: open tube around the edge (a capped cylinder
+    // would hide the printed face).
+    const borderMat = new THREE.MeshBasicMaterial({ color: '#ffffff', side: THREE.DoubleSide });
+    const border = new THREE.Mesh(
+      new THREE.CylinderGeometry(charmR + 0.16, charmR + 0.16, d + 0.04, 64, 1, true),
+      borderMat,
+    );
     border.rotation.x = Math.PI / 2;
-    border.position.z = -0.02;
     root.add(border);
 
-    // Jump ring (torus) at top.
-    const ringMat = new THREE.MeshPhysicalMaterial({ color: '#e8b04a', metalness: 0.95, roughness: 0.15, clearcoat: 1 });
+    // Jump ring (torus lies in XY, matching the face plane).
+    const ringMat = new THREE.MeshPhysicalMaterial({
+      color: '#e8b04a',
+      metalness: 0.85,
+      roughness: 0.2,
+      clearcoat: 1,
+      envMapIntensity: 1.4,
+    });
+    const ringY = charmR + 0.16 + 0.24;
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.04, 16, 32), ringMat);
-    ring.rotation.x = Math.PI / 2;
-    ring.position.set(0, charmR + 0.14, 0);
+    ring.position.set(0, ringY, 0);
     root.add(ring);
 
     // Lobster clasp hint (small loop).
     const clasp = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.025, 12, 24), ringMat);
-    clasp.rotation.x = Math.PI / 2;
-    clasp.position.set(0, charmR + 0.14 + 0.4, 0);
+    clasp.position.set(0, ringY + 0.28 + 0.07, 0);
     root.add(clasp);
 
     const box = new THREE.Box3().setFromObject(root);
     const center = box.getCenter(new THREE.Vector3());
-    root.position.set(-center.x, -center.y, 0);
+    root.position.set(-center.x, -center.y, -center.z);
     return root;
   }, [photo, preset, puff, depth]);
 

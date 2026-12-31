@@ -241,9 +241,16 @@ export function Doodle3DPage() {
 
   const svg = useMemo(() => overrideSvg ?? strokesToSvg(strokes), [overrideSvg, strokes]);
 
-  const build = useCallback(() => {
-    return inflateSvg(svg, { depth, bevel, puff });
-  }, [svg, depth, bevel, puff]);
+  const build = useCallback(
+    (ctx: { material: THREE.Material }) => {
+      const root = inflateSvg(svg, { depth, bevel, puff });
+      root.traverse((object) => {
+        if (object instanceof THREE.Mesh) object.material = ctx.material as THREE.MeshPhysicalMaterial;
+      });
+      return root;
+    },
+    [svg, depth, bevel, puff],
+  );
 
   /* ── Sketchpad ─────────────────────────────────────────────────── */
   const padSize = 560;

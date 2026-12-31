@@ -90,32 +90,76 @@ function jacketTexture({
   artist,
   track,
   mode,
-}: { coverSvg: string | null; artist: string; track: string; mode: string }): HTMLCanvasElement {
+  onReady,
+}: {
+  coverSvg: string | null;
+  artist: string;
+  track: string;
+  mode: string;
+  onReady?: () => void;
+}): HTMLCanvasElement {
   const s = 4;
   const size = 1024 * s;
   const c = document.createElement('canvas');
   c.width = size;
   c.height = size;
   const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#f9f8f4';
-  ctx.fillRect(0, 0, size, size);
-  ctx.strokeStyle = '#000';
-  ctx.lineWidth = 14 * s;
-  ctx.strokeRect(6 * s, 6 * s, size - 12 * s, size - 12 * s);
+  const draw = (img?: HTMLImageElement | null) => {
+    ctx.fillStyle = '#f9f8f4';
+    ctx.fillRect(0, 0, size, size);
 
+    // Immediate vibrant cover placeholder (never a blank card).
+    const g = ctx.createLinearGradient(0, 0, size, size);
+    g.addColorStop(0, '#3a1f66');
+    g.addColorStop(0.5, '#ff7eb6');
+    g.addColorStop(1, '#ffe500');
+    ctx.fillStyle = g;
+    ctx.fillRect(size * 0.12, size * 0.12, size * 0.76, size * 0.76);
+    ctx.fillStyle = '#1a0d2e';
+    ctx.beginPath();
+    ctx.arc(size / 2, size * 0.5, size * 0.19, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#7bf1a8';
+    ctx.lineWidth = 14 * s;
+    ctx.beginPath();
+    ctx.arc(size / 2, size * 0.5, size * 0.29, 0, Math.PI * 2);
+    ctx.stroke();
+
+    if (img) {
+      try {
+        ctx.drawImage(img, size * 0.12, size * 0.12, size * 0.76, size * 0.76);
+      } catch {
+        // keep gradient placeholder
+      }
+    }
+
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 14 * s;
+    ctx.strokeRect(6 * s, 6 * s, size - 12 * s, size - 12 * s);
+    ctx.fillStyle = '#000';
+    ctx.font = `bold ${52 * s}px 'Archivo Black', 'Arial Black', Impact, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText(artist.toUpperCase(), size / 2, size * 0.88);
+    ctx.font = `${32 * s}px 'Space Grotesk', Arial, sans-serif`;
+    ctx.fillStyle = '#33204a';
+    ctx.fillText(track.toUpperCase(), size / 2, size * 0.945);
+  };
+  draw(null);
   if (coverSvg) {
     const img = new Image();
-    img.src = coverSvg;
-    ctx.drawImage(img, size * 0.12, size * 0.12, size * 0.76, size * 0.76);
+    img.onload = () => {
+      draw(img);
+      onReady?.();
+    };
+    img.onerror = () => {};
+    if (coverSvg.trim().startsWith('<svg')) {
+      const sized = coverSvg.replace('<svg ', '<svg width="512" height="512" ');
+      img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(sized)}`;
+    } else {
+      img.src = coverSvg;
+    }
   }
-
-  ctx.fillStyle = '#000';
-  ctx.font = `bold ${52 * s}px var(--font-display)`;
-  ctx.textAlign = 'center';
-  ctx.fillText(artist, size / 2, size * 0.88);
-  ctx.font = `${32 * s}px var(--font-body)`;
-  ctx.fillStyle = '#33204a';
-  ctx.fillText(track, size / 2, size * 0.945);
+  void mode;
   return c;
 }
 
@@ -161,7 +205,17 @@ export function Vinyl3DPage() {
   const build = useCallback(() => {
     const root = new THREE.Group();
     const coverImg = photo ?? cover?.svg ?? null;
-    const jacketTex = new THREE.CanvasTexture(jacketTexture({ coverSvg: coverImg, artist, track, mode }));
+    let jacketTex: THREE.CanvasTexture | null = null;
+    const jacketCanvas = jacketTexture({
+      coverSvg: coverImg,
+      artist,
+      track,
+      mode,
+      onReady: () => {
+        if (jacketTex) jacketTex.needsUpdate = true;
+      },
+    });
+    jacketTex = new THREE.CanvasTexture(jacketCanvas);
     jacketTex.colorSpace = THREE.SRGBColorSpace;
     const jacketMat = new THREE.MeshBasicMaterial({ map: jacketTex, side: THREE.DoubleSide });
 
@@ -176,11 +230,13 @@ export function Vinyl3DPage() {
       discTex.colorSpace = THREE.SRGBColorSpace;
       const discMat = new THREE.MeshPhysicalMaterial({
         map: discTex,
-        color: '#14121c',
-        metalness: 0.4,
-        roughness: 0.15,
+        color: '#ffffff',
+        metalness: 0.35,
+        roughness: 0.2,
         clearcoat: 1,
-        envMapIntensity: 1.2,
+        envMapIntensity: 1.1,
+        emissive: new THREE.Color('#1a0d2e'),
+        emissiveIntensity: 0.35,
       });
       const disc = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.06, 128), discMat);
       disc.rotation.x = Math.PI / 2;

@@ -112,11 +112,19 @@ function cardFrontTexture({
   c.height = h;
   const ctx = c.getContext('2d')!;
 
-  // Card body gradient.
+  // Dark holo-foil body with a bright accent corner so white type pops.
   const grad = ctx.createLinearGradient(0, 0, w, h);
-  grad.addColorStop(0, baseColor);
-  grad.addColorStop(1, '#1a0d2e');
+  grad.addColorStop(0, '#1a0d2e');
+  grad.addColorStop(0.55, '#2a1650');
+  grad.addColorStop(1, baseColor);
   ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+  // Subtle diagonal foil sheen.
+  const sheen = ctx.createLinearGradient(0, 0, w, h * 0.6);
+  sheen.addColorStop(0, 'rgba(255,255,255,0.14)');
+  sheen.addColorStop(0.45, 'rgba(255,126,199,0.12)');
+  sheen.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = sheen;
   ctx.fillRect(0, 0, w, h);
   ctx.strokeStyle = '#000';
   ctx.lineWidth = 8 * s;
@@ -146,15 +154,15 @@ function cardFrontTexture({
   const ty = py;
 
   ctx.fillStyle = '#fff';
-  ctx.font = `bold ${56 * s}px var(--font-display)`;
+  ctx.font = `bold ${56 * s}px 'Archivo Black', 'Arial Black', Impact, sans-serif`;
   ctx.fillText(name, tx, ty + 70 * s);
 
   ctx.fillStyle = '#ffe500';
-  ctx.font = `${26 * s}px var(--font-body)`;
+  ctx.font = `${26 * s}px 'Space Grotesk', Arial, sans-serif`;
   ctx.fillText(title, tx, ty + 120 * s);
 
-  ctx.fillStyle = '#000';
-  ctx.font = `${22 * s}px var(--font-mono)`;
+  ctx.fillStyle = '#e8e4ff';
+  ctx.font = `${22 * s}px 'JetBrains Mono', Consolas, monospace`;
   ctx.fillText(handle, tx, ty + 168 * s);
 
   // Stat pills.
@@ -169,7 +177,7 @@ function cardFrontTexture({
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#000';
-    ctx.font = `bold ${20 * s}px var(--font-mono)`;
+    ctx.font = `bold ${20 * s}px 'JetBrains Mono', Consolas, monospace`;
     ctx.fillText(stat, sx + pad, ty + 210 * s + 28 * s);
     sx += ctx.measureText(stat).width + pad * 2 + 16 * s;
   });
@@ -192,10 +200,10 @@ function cardBackTexture({ handle, baseColor }: { handle: string; baseColor: str
   ctx.lineWidth = 8 * s;
   ctx.strokeRect(4 * s, 4 * s, w - 8 * s, h - 8 * s);
   ctx.fillStyle = baseColor;
-  ctx.font = `bold ${110 * s}px var(--font-pixel)`;
+  ctx.font = `bold ${110 * s}px 'Silkscreen', monospace`;
   ctx.textAlign = 'center';
   ctx.fillText(handle, w / 2, h / 2 + 40 * s);
-  ctx.font = `bold ${30 * s}px var(--font-mono)`;
+  ctx.font = `bold ${30 * s}px 'JetBrains Mono', Consolas, monospace`;
   ctx.fillText('NIHCAS · MAKER STAMP', w / 2, h / 2 + 110 * s);
   return c;
 }
@@ -274,22 +282,24 @@ export function HoloCardPage() {
     // Iridescent holo-foil front: photo + text canvas with a foil sheen.
     const frontMat = new THREE.MeshPhysicalMaterial({
       map: frontTex,
-      color: new THREE.Color(preset.base),
-      metalness: 0.95,
-      roughness: 0.12,
-      clearcoat: 1,
-      clearcoatRoughness: 0.02,
-      iridescence: 1.0,
-      iridescenceIOR: 1.9,
-      envMapIntensity: 1.6,
+      color: '#ffffff',
+      metalness: 0.0,
+      roughness: 0.52,
+      clearcoat: 0.35,
+      clearcoatRoughness: 0.08,
+      iridescence: 0.35,
+      iridescenceIOR: 1.5,
+      envMapIntensity: 0.4,
+      emissive: new THREE.Color('#1a0d2e'),
+      emissiveIntensity: 0.08,
       side: THREE.DoubleSide,
     });
     const backMat = new THREE.MeshBasicMaterial({ map: backTex, side: THREE.DoubleSide });
     const edgeMat = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color(preset.base),
-      metalness: 0.9,
-      roughness: 0.2,
-      clearcoat: 1,
+      metalness: 0.4,
+      roughness: 0.3,
+      clearcoat: 0.8,
     });
 
     const geo = new THREE.BoxGeometry(cardW, cardH, cardD);

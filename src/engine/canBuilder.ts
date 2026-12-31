@@ -80,19 +80,19 @@ function labelTexture({ brand, flavor, tagline, icon }: CanArt): HTMLCanvasEleme
 
   // Brand name.
   ctx.fillStyle = '#1a0d2e';
-  ctx.font = `bold ${90 * s}px var(--font-display)`;
+  ctx.font = `bold ${90 * s}px 'Archivo Black', 'Arial Black', Impact, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(brand.toUpperCase(), w / 2, 330 * s);
 
   // Flavor.
   ctx.fillStyle = '#ff7ec7';
-  ctx.font = `bold ${56 * s}px var(--font-display)`;
+  ctx.font = `bold ${56 * s}px 'Archivo Black', 'Arial Black', Impact, sans-serif`;
   ctx.fillText(flavor.toUpperCase(), w / 2, 420 * s);
 
   // Tagline.
   ctx.fillStyle = '#6b6075';
-  ctx.font = `italic ${30 * s}px var(--font-body)`;
+  ctx.font = `italic ${30 * s}px 'Space Grotesk', Arial, sans-serif`;
   ctx.fillText(tagline, w / 2, 520 * s);
 
   // Bottom barcode stripe.
@@ -132,12 +132,12 @@ export function buildCan({
   tex.colorSpace = THREE.SRGBColorSpace;
   const labelMat = new THREE.MeshStandardMaterial({ map: tex, color: '#ffffff', roughness: 0.3, metalness: 0.1 });
   const label = new THREE.Mesh(new THREE.CylinderGeometry(canR + 0.002, canR + 0.002, canH - 0.1, 64), labelMat);
-  label.position.z = 0;
+  label.position.y = 0;
   root.add(label);
 
   // ── Top lid ──
   const lid = new THREE.Mesh(new THREE.CylinderGeometry(canR + 0.03, canR + 0.03, topThick, 64), lidMat);
-  lid.position.z = canH / 2 + topThick / 2;
+  lid.position.y = canH / 2 + topThick / 2;
   lid.castShadow = true;
   lid.receiveShadow = true;
   root.add(lid);
@@ -147,21 +147,21 @@ export function buildCan({
     new THREE.CylinderGeometry(canR + 0.045, canR + 0.045, topThick + 0.02, 64),
     new THREE.MeshStandardMaterial({ color: '#b8c0ff', roughness: 0.3, metalness: 0.4 }),
   );
-  rim.position.z = canH / 2 + topThick / 2;
+  rim.position.y = canH / 2 + topThick / 2;
   root.add(rim);
 
   // ── Pull-tab ──
   const tab = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.018, 16, 32), tabMat);
   tab.rotation.x = Math.PI / 2;
-  tab.position.set(0.22, 0, canH / 2 + topThick + 0.001);
+  tab.position.set(0.22, canH / 2 + topThick + 0.001, 0);
   root.add(tab);
   const tabLever = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.014, 0.02), tabMat);
-  tabLever.position.set(0.33, 0, canH / 2 + topThick + 0.001);
+  tabLever.position.set(0.33, canH / 2 + topThick + 0.001, 0);
   root.add(tabLever);
 
   // ── Bottom base ──
   const base = new THREE.Mesh(new THREE.CylinderGeometry(canR + 0.03, canR + 0.03, topThick, 64), lidMat);
-  base.position.z = -canH / 2 - topThick / 2;
+  base.position.y = -canH / 2 - topThick / 2;
   root.add(base);
 
   // ── Condensation droplets on the body ──
@@ -171,7 +171,7 @@ export function buildCan({
     const height = -canH / 2 + 0.2 + Math.random() * (canH - 0.6);
     const r = canR + 0.012;
     const drop = new THREE.Mesh(new THREE.SphereGeometry(0.028 + Math.random() * 0.018, 12, 12), dropletMat);
-    drop.position.set(Math.cos(ang) * r, Math.sin(ang) * r, height);
+    drop.position.set(Math.cos(ang) * r, height, Math.sin(ang) * r);
     drop.castShadow = true;
     root.add(drop);
   }

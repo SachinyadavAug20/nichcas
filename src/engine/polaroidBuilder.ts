@@ -50,32 +50,49 @@ export const STARTER_PHOTOS: Array<{ id: string; label: string; svg: string }> =
   },
 ];
 
-function photoTexture(url: string | null, artSvg: string): HTMLCanvasElement {
+function photoTexture(url: string | null, artSvg: string, onReady?: () => void): HTMLCanvasElement {
   const s = 4;
   const size = 512 * s;
   const c = document.createElement('canvas');
   c.width = size;
   c.height = size;
   const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#0b0712';
+
+  // Vibrant placeholder so the print is never blank while the image decodes.
+  const placeholder = ctx.createLinearGradient(0, 0, size, size);
+  placeholder.addColorStop(0, '#ffe57f');
+  placeholder.addColorStop(0.5, '#ff7eb6');
+  placeholder.addColorStop(1, '#7bf1a8');
+  ctx.fillStyle = placeholder;
   ctx.fillRect(0, 0, size, size);
-  if (url) {
-    const img = new Image();
-    img.src = url;
-    img.decode?.().then(() => {});
-    ctx.drawImage(img, 0, 0, size, size);
-  } else {
-    const img = new Image();
-    img.src = artSvg;
-    img.decode?.().then(() => {});
-    ctx.drawImage(img, 0, 0, size, size);
-  }
-  // Glossy emulsion vignette.
-  const grad = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  grad.addColorStop(0, 'rgba(255,255,255,0.35)');
-  grad.addColorStop(1, 'rgba(0,0,0,0.35)');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, size, size);
+
+  const drawVignette = () => {
+    const grad = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    grad.addColorStop(0, 'rgba(255,255,255,0.28)');
+    grad.addColorStop(1, 'rgba(0,0,0,0.35)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+  };
+  drawVignette();
+
+  // Starter art is an SVG string; wrap it as a valid data URL and give it
+  // explicit pixel dimensions so Chromium/Firefox decode it reliably.
+  const sizedSvg = artSvg.replace('<svg ', '<svg width="512" height="512" ');
+  const src = url ?? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(sizedSvg)}`;
+  const img = new Image();
+  img.onload = () => {
+    try {
+      ctx.drawImage(img, 0, 0, size, size);
+      drawVignette();
+      onReady?.();
+    } catch {
+      // Keep the vibrant placeholder if drawing fails.
+    }
+  };
+  img.onerror = () => {
+    // Keep the vibrant placeholder if the source cannot be decoded.
+  };
+  img.src = src;
   return c;
 }
 
@@ -97,7 +114,7 @@ function captionTexture({ caption, date, stickers, index }: {
 
   // Handwritten-style caption (mono, slightly rotated baseline).
   ctx.fillStyle = '#1a0d2e';
-  ctx.font = `italic bold ${30 * s}px var(--font-pixel)`;
+  ctx.font = `italic bold ${30 * s}px 'Silkscreen', monospace`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.save();
@@ -108,7 +125,7 @@ function captionTexture({ caption, date, stickers, index }: {
 
   // Date stamp (bottom right).
   ctx.fillStyle = '#ff7ec7';
-  ctx.font = `bold ${20 * s}px var(--font-mono)`;
+  ctx.font = `bold ${20 * s}px 'JetBrains Mono', Consolas, monospace`;
   ctx.textAlign = 'right';
   ctx.fillText(date || '2027-06-14', w - 24 * s, h - 40 * s);
 
@@ -130,7 +147,11 @@ function captionTexture({ caption, date, stickers, index }: {
 }
 
 function makePhotoMesh(url: string | null, artSvg: string): THREE.Mesh {
-  const tex = new THREE.CanvasTexture(photoTexture(url, artSvg));
+  let tex: THREE.CanvasTexture | null = null;
+  const canvas = photoTexture(url, artSvg, () => {
+    if (tex) tex.needsUpdate = true;
+  });
+  tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   const mat = new THREE.MeshPhysicalMaterial({ map: tex, color: '#ffffff', roughness: 0.15, metalness: 0.1, clearcoat: 0.8 });
   const photo = new THREE.Mesh(new THREE.PlaneGeometry(POLAROID_W * 0.78, POLAROID_W * 0.78), mat);

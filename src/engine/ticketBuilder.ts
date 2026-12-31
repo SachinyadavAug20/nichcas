@@ -46,7 +46,14 @@ function ticketTexture({ eventName, date, seat, row }: TicketArt, foilColor: str
   const ctx = c.getContext('2d')!;
 
   // Dark ticket base.
-  ctx.fillStyle = '#120a20';
+  ctx.fillStyle = '#2a1650';
+  ctx.fillRect(0, 0, w, h);
+  // Bright holo sheen sweep so the ticket reads as iridescent foil.
+  const sweep = ctx.createLinearGradient(0, 0, w, h);
+  sweep.addColorStop(0, 'rgba(255,126,199,0.42)');
+  sweep.addColorStop(0.45, 'rgba(123,241,168,0.30)');
+  sweep.addColorStop(1, 'rgba(255,229,0,0.35)');
+  ctx.fillStyle = sweep;
   ctx.fillRect(0, 0, w, h);
 
   // Perforated notched edges: black triangles at each corner + edge ticks.
@@ -88,7 +95,7 @@ function ticketTexture({ eventName, date, seat, row }: TicketArt, foilColor: str
 
   // Event name.
   ctx.fillStyle = '#ffffff';
-  ctx.font = `bold ${62 * s}px var(--font-display)`;
+  ctx.font = `bold ${62 * s}px 'Archivo Black', 'Arial Black', Impact, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(eventName.toUpperCase(), w / 2, h * 0.34);
@@ -106,7 +113,7 @@ function ticketTexture({ eventName, date, seat, row }: TicketArt, foilColor: str
   let dy = h * 0.55;
   const line = (label: string, value: string) => {
     ctx.fillStyle = '#b8c0ff';
-    ctx.font = `${26 * s}px var(--font-mono)`;
+    ctx.font = `${26 * s}px 'JetBrains Mono', Consolas, monospace`;
     ctx.textAlign = 'left';
     ctx.fillText(label, detailX, dy);
     ctx.fillStyle = '#ffe500';
@@ -127,7 +134,7 @@ function ticketTexture({ eventName, date, seat, row }: TicketArt, foilColor: str
     bx += wd + 4 * s;
   }
   ctx.fillStyle = '#e8e4ff';
-  ctx.font = `bold ${22 * s}px var(--font-mono)`;
+  ctx.font = `bold ${22 * s}px 'JetBrains Mono', Consolas, monospace`;
   ctx.textAlign = 'center';
   ctx.fillText(`*${eventName.toUpperCase().replace(/ /g, '')}*`, w / 2, h * 0.94);
 
@@ -152,11 +159,11 @@ function receiptTexture({ vendor, items, total }: TicketArt): HTMLCanvasElement 
 
   // Header.
   ctx.fillStyle = '#1a121c';
-  ctx.font = `bold ${34 * s}px var(--font-display)`;
+  ctx.font = `bold ${34 * s}px 'Archivo Black', 'Arial Black', Impact, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(vendor.toUpperCase(), w / 2, 70 * s);
-  ctx.font = `${18 * s}px var(--font-mono)`;
+  ctx.font = `${18 * s}px 'JetBrains Mono', Consolas, monospace`;
   ctx.fillStyle = '#6b6075';
   ctx.fillText('NIHCAS · INDIE THERMAL RECEIPT', w / 2, 114 * s);
   ctx.strokeStyle = '#d8d0c0';
@@ -168,7 +175,7 @@ function receiptTexture({ vendor, items, total }: TicketArt): HTMLCanvasElement 
 
   // Items.
   ctx.fillStyle = '#1a121c';
-  ctx.font = `bold ${26 * s}px var(--font-mono)`;
+  ctx.font = `bold ${26 * s}px 'JetBrains Mono', Consolas, monospace`;
   ctx.textAlign = 'left';
   ctx.fillText('ITEM', 50 * s, 190 * s);
   ctx.textAlign = 'right';
@@ -183,7 +190,7 @@ function receiptTexture({ vendor, items, total }: TicketArt): HTMLCanvasElement 
   let ty = 260 * s;
   (items || []).forEach((item) => {
     ctx.fillStyle = '#1a121c';
-    ctx.font = `${24 * s}px var(--font-body)`;
+    ctx.font = `${24 * s}px 'Space Grotesk', Arial, sans-serif`;
     ctx.textAlign = 'left';
     ctx.fillText(item.name, 50 * s, ty);
     ctx.textAlign = 'right';
@@ -200,7 +207,7 @@ function receiptTexture({ vendor, items, total }: TicketArt): HTMLCanvasElement 
 
   ty += 55 * s;
   ctx.fillStyle = '#ffe500';
-  ctx.font = `bold ${34 * s}px var(--font-display)`;
+  ctx.font = `bold ${34 * s}px 'Archivo Black', 'Arial Black', Impact, sans-serif`;
   ctx.textAlign = 'right';
   ctx.fillText('TOTAL', w - 140 * s, ty);
   ctx.fillText(total, w - 50 * s, ty);
@@ -208,7 +215,7 @@ function receiptTexture({ vendor, items, total }: TicketArt): HTMLCanvasElement 
   // Footer.
   ty += 90 * s;
   ctx.fillStyle = '#9a90a5';
-  ctx.font = `${20 * s}px var(--font-mono)`;
+  ctx.font = `${20 * s}px 'JetBrains Mono', Consolas, monospace`;
   ctx.textAlign = 'center';
   ctx.fillText('THANKS FOR SUPPORTING INDIE.', w / 2, ty);
   ctx.fillText('NO CLOUD. NO AI SLOP.', w / 2, ty + 34 * s);
@@ -237,13 +244,15 @@ export function buildTicket({
     const mat = new THREE.MeshPhysicalMaterial({
       map: tex,
       color: '#ffffff',
-      metalness: 1,
-      roughness: 0.1,
-      clearcoat: 1,
-      clearcoatRoughness: 0.02,
-      iridescence: 1.0,
-      iridescenceIOR: 1.9,
-      envMapIntensity: 1.7,
+      metalness: 0.0,
+      roughness: 0.55,
+      clearcoat: 0.35,
+      clearcoatRoughness: 0.08,
+      iridescence: 0.3,
+      iridescenceIOR: 1.5,
+      envMapIntensity: 0.4,
+      emissive: new THREE.Color('#2a1650'),
+      emissiveIntensity: 0.1,
       side: THREE.DoubleSide,
     });
     const w = 1.9;
@@ -253,9 +262,10 @@ export function buildTicket({
     ticket.castShadow = true;
     ticket.receiveShadow = true;
     root.add(ticket);
-    // Back face plain.
-    const back = new THREE.Mesh(new THREE.BoxGeometry(w, h, d, 4, 4, 4), new THREE.MeshBasicMaterial({ color: '#120a20' }));
-    back.position.z = 0; // same plane, double sided handles it
+    // Back face plain — offset just behind the box to avoid z-fighting.
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: '#1a0d2e' }));
+    back.position.z = -d / 2 - 0.003;
+    back.rotation.y = Math.PI;
     root.add(back);
   } else {
     // Curled receipt: bend a plane into a gentle arc.

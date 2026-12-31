@@ -109,20 +109,35 @@ export function normalizeAndFitObject(
   camera: THREE.Camera,
   controls: OrbitControls,
   fill = 0.62,
-): void {
+): boolean {
+  root.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(root);
-  if (box.isEmpty()) return;
+  if (box.isEmpty()) return false;
 
-  // Recenter so the object sits at the origin, bottom near the contact-shadow plane.
-  const center = box.getCenter(new THREE.Vector3());
-  root.position.set(-center.x, -center.y, -center.z);
+  const size = box.getSize(new THREE.Vector3());
+  // Reflexive guard: degenerate meshes (0×0×0) can never be framed.
+  if (size.lengthSq() < 1e-6) {
+    console.warn('NIHCAS stage: degenerate bounding box — object is not visible.', size);
+    return false;
+  }
 
   // Uniformly scale so the largest dimension equals 2.6 world units.
-  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
   const maxDim = Math.max(size.x, size.y, size.z, 0.0001);
-  root.scale.setScalar(2.6 / maxDim);
+  const factor = 2.6 / maxDim;
+  const previousPosition = root.position.clone();
+  root.scale.multiplyScalar(factor);
+  // Translate AFTER scaling so the object's world centre lands exactly on the
+  // origin (translating by the pre-scale centre leaves extruded/Z-centred art
+  // stranded tens of units in front of the camera).
+  root.position.set(
+    -(center.x - previousPosition.x) * factor,
+    -(center.y - previousPosition.y) * factor,
+    -(center.z - previousPosition.z) * factor,
+  );
 
   // Recompute bounding sphere after recentering/scale for the camera distance.
+  root.updateMatrixWorld(true);
   box.setFromObject(root);
   const sphere = box.getBoundingSphere(new THREE.Sphere());
   const radius = Math.max(sphere.radius, 0.0001);
@@ -134,9 +149,14 @@ export function normalizeAndFitObject(
 
   controls.target.set(0, 0, 0);
   const current = new THREE.Spherical().setFromVector3(persp.position);
-  persp.position.setFromSpherical(new THREE.Spherical(dist, current.phi, current.theta));
+  // If the camera was never positioned yet (Spherical of origin => phi=0), fall
+  // back to a pleasant 3/4 hero angle instead of looking straight down.
+  const safePhi = current.radius > 1e-4 ? current.phi : 1.2;
+  const safeTheta = current.radius > 1e-4 ? current.theta : -0.55;
+  persp.position.setFromSpherical(new THREE.Spherical(dist, safePhi, safeTheta));
   persp.lookAt(0, 0, 0);
   controls.update();
+  return true;
 }
 
 /** Soft grounded contact shadow drawn beneath the model so it feels physically weighted. */
@@ -276,6 +296,7 @@ export function SharedStage({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const apiRef = useRef<SharedStageApi | null>(null);
   const rafRef = useRef<number | null>(null);
+  const syncRef = useRef<(() => void) | null>(null);
   const buildRef = useRef(build);
   buildRef.current = build;
   const propsRef = useRef<{
@@ -316,7 +337,7 @@ export function SharedStage({
     });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = propsRef.current.lighting.tone === 'neutral' ? THREE.NeutralToneMapping : THREE.AgXToneMapping;
-    renderer.toneMappingExposure = 1.0;
+    renderer.toneMappingExposure = 1.38;
     renderer.setClearColor(0x000000, 0);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 
@@ -395,8 +416,10 @@ export function SharedStage({
       material,
       textures,
       add: (mesh) => {
-        meshGroup.add(mesh);
-        meshes.push(mesh);
+        // Preserve the builder's group hierarchy (spools, particles, etc. animate
+        // their groups). Only attach stray parentless meshes directly.
+        if (!mesh.parent) meshGroup.add(mesh);
+        if (!meshes.includes(mesh)) meshes.push(mesh);
       },
       lighting: propsRef.current.lighting,
     };
@@ -405,9 +428,25 @@ export function SharedStage({
     let root: THREE.Group | null = null;
     try {
       root = buildRef.current(ctx);
-      if (root) scene.add(root);
+      if (root && root.parent !== meshGroup) meshGroup.add(root);
     } catch (err) {
       console.warn('NIHCAS stage build failed:', err);
+    }
+
+    // Collect every mesh (including builders that never call ctx.add) so
+    // export and cleanup work for all 13 tools.
+    meshGroup.traverse((object) => {
+      if (object instanceof THREE.Mesh && !meshes.includes(object)) meshes.push(object);
+    });
+
+    // Guard: a 3D stage can never render an empty scene.
+    const rawBox = new THREE.Box3().setFromObject(meshGroup);
+    const rawSize = rawBox.getSize(new THREE.Vector3());
+    if (rawBox.isEmpty() || rawSize.lengthSq() < 1e-6) {
+      console.warn('NIHCAS stage: builder produced an empty/degenerate mesh — adding fallback geometry.');
+      const fallback = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), material);
+      meshGroup.add(fallback);
+      meshes.push(fallback);
     }
 
     function applyLighting() {
@@ -416,29 +455,31 @@ export function SharedStage({
       keyLight.color.set(KEY_HEX[light.temp]);
       fillLight.color.set(FILL_HEX[light.temp]);
       rimLight.color.set(RIM_HEX[light.temp]);
-      keyLight.intensity = 0.25 + light.key * 2.2;
-      fillLight.intensity = 0.15 + light.fill * 1.45;
-      rimLight.intensity = 0.2 + light.rim * 2.6;
-      hemiLight.intensity = 0.35 + light.fill * 0.4;
+      // Always-on studio floors so SwiftShader / headless meshes never render black.
+      keyLight.intensity = Math.max(3.4, 0.25 + light.key * 2.2);
+      fillLight.intensity = Math.max(1.9, 0.15 + light.fill * 1.45);
+      rimLight.intensity = Math.max(2.2, 0.2 + light.rim * 2.6);
+      hemiLight.intensity = Math.max(1.25, 0.35 + light.fill * 0.4);
       hemiLight.color.set(light.temp === 'warm' ? '#ffe4c4' : light.temp === 'cool' ? '#cfe8ff' : '#ffffff');
-      hemiLight.groundColor.set(light.temp === 'warm' ? '#4a2a3a' : '#2d1a4d');
+      hemiLight.groundColor.set(light.temp === 'warm' ? '#4a2a3a' : light.temp === 'cool' ? '#203050' : '#2a1848');
       renderer.toneMapping = light.tone === 'neutral' ? THREE.NeutralToneMapping : THREE.AgXToneMapping;
       scene.background = new THREE.Color(BACKDROP_COLORS[p.backdrop].bg);
+      scene.environmentIntensity = 1.45;
       dirty = true;
     }
 
     function bakeEnvironment() {
       const light = propsRef.current.lighting;
       const envScene = new THREE.Scene();
-      envScene.background = new THREE.Color('#241338');
+      envScene.background = new THREE.Color('#30204c');
       const panels: Array<{ hex: string; intensity: number; w: number; h: number; x: number; y: number; z: number }> = [
-        { hex: KEY_HEX[light.temp], intensity: 2.4 * light.key + 0.4, w: 5.5, h: 4.2, x: -4.6, y: 4.2, z: 5.6 },
-        { hex: FILL_HEX[light.temp], intensity: 1.7 * light.fill + 0.15, w: 4.8, h: 4.6, x: 5.6, y: 1.3, z: 4.4 },
-        { hex: RIM_HEX[light.temp], intensity: 2.3 * light.rim + 0.3, w: 6.4, h: 1.8, x: 0.4, y: 3.3, z: -5.6 },
-        { hex: '#ffffff', intensity: 2.4 + light.key * 0.8, w: 0.7, h: 4.4, x: -5.0, y: 2.4, z: 1.6 },
-        { hex: RIM_HEX[light.temp], intensity: 1.9 * light.rim, w: 0.8, h: 3.8, x: 5.2, y: 2.2, z: -2.0 },
-        { hex: '#6f4bb0', intensity: 0.55 + light.fill * 0.35, w: 12, h: 12, x: 0, y: -4.8, z: 0 },
-        { hex: '#ffe500', intensity: 0.45 + light.key * 0.35, w: 1.4, h: 1.4, x: 3.2, y: -1.8, z: 4.8 },
+        { hex: KEY_HEX[light.temp], intensity: 3.4 * light.key + 0.8, w: 5.5, h: 4.2, x: -4.6, y: 4.2, z: 5.6 },
+        { hex: FILL_HEX[light.temp], intensity: 2.4 * light.fill + 0.5, w: 4.8, h: 4.6, x: 5.6, y: 1.3, z: 4.4 },
+        { hex: RIM_HEX[light.temp], intensity: 2.8 * light.rim + 0.5, w: 6.4, h: 1.8, x: 0.4, y: 3.3, z: -5.6 },
+        { hex: '#ffffff', intensity: 3.2 + light.key * 1.0, w: 0.7, h: 4.4, x: -5.0, y: 2.4, z: 1.6 },
+        { hex: RIM_HEX[light.temp], intensity: 2.4 * light.rim, w: 0.8, h: 3.8, x: 5.2, y: 2.2, z: -2.0 },
+        { hex: '#7f5cc4', intensity: 0.9 + light.fill * 0.5, w: 12, h: 12, x: 0, y: -4.8, z: 0 },
+        { hex: '#ffe500', intensity: 0.85 + light.key * 0.5, w: 1.4, h: 1.4, x: 3.2, y: -1.8, z: 4.8 },
       ];
       for (const panel of panels) {
         const mesh = new THREE.Mesh(
@@ -495,6 +536,10 @@ export function SharedStage({
       const angles = CAMERA_PRESETS[p.camera.preset];
       const targetRadius = baseDistance() * angles.zoom;
       const current = new THREE.Spherical().setFromVector3(activeCamera.position);
+      if (current.radius < 1e-4) {
+        current.set(targetRadius, angles.phi, angles.theta);
+        activeCamera.position.setFromSpherical(current).add(controls.target);
+      }
       let toTheta = angles.theta;
       while (toTheta - current.theta > Math.PI) toTheta -= Math.PI * 2;
       while (toTheta - current.theta < -Math.PI) toTheta += Math.PI * 2;
@@ -777,14 +822,46 @@ export function SharedStage({
     if (rect.width > 0 && rect.height > 0) resize(rect.width, rect.height);
 
     applyLighting();
-    applyCamera();
+    // Bake the studio softbox env synchronously — metallic meshes must never
+    // wait for an async environment or render pure black.
+    bakeEnvironment();
+
+    // Prime the camera at the preset angles BEFORE fitting so the fit preserves
+    // a three-quarter hero view instead of looking straight down from phi=0.
+    {
+      const angles = CAMERA_PRESETS[propsRef.current.camera.preset];
+      const framed = baseDistance() * angles.zoom;
+      activeCamera.position
+        .setFromSpherical(new THREE.Spherical(framed, angles.phi, angles.theta))
+        .add(controls.target);
+      activeCamera.lookAt(controls.target);
+      updateCameraProjection();
+      controls.update();
+    }
 
     // Fit the camera to the built mesh so it never vanishes off-screen after interaction.
-    if (root) {
-      normalizeAndFitObject(root, activeCamera, controls, 0.62);
-      cameraTween = null; // hold the fitted framing; don't let the preset tween pull it away
-      dirty = true;
+    motionGroup.position.set(0, 0, 0);
+    motionGroup.rotation.set(0, 0, 0);
+    meshGroup.position.set(0, 0, 0);
+    meshGroup.scale.set(1, 1, 1);
+    const fitted = normalizeAndFitObject(meshGroup, activeCamera, controls, 0.7);
+    cameraTween = null; // hold the fitted framing; don't let the preset tween pull it away
+    dirty = true;
+    if (!fitted) {
+      // Last-resort framing so the canvas is never blank.
+      const angles = CAMERA_PRESETS[propsRef.current.camera.preset];
+      activeCamera.position
+        .setFromSpherical(new THREE.Spherical(baseDistance(), angles.phi, angles.theta))
+        .add(controls.target);
+      activeCamera.lookAt(controls.target);
+      controls.update();
     }
+
+    // Synchronous first frame + two follow-up frames so even idle/paused stages
+    // always paint after layout/resize has settled.
+    renderOnce(performance.now(), false);
+    requestAnimationFrame(() => renderOnce(performance.now(), false));
+    requestAnimationFrame(() => renderOnce(performance.now(), false));
 
     const resizeObserver = new ResizeObserver((entries) => {
       const entry = entries[0];
@@ -807,6 +884,20 @@ export function SharedStage({
 
     startLoop();
 
+    let lastCameraSig = JSON.stringify(propsRef.current.camera);
+    syncRef.current = () => {
+      const p = propsRef.current;
+      applyLighting();
+      bakeEnvironment();
+      const nextCameraSig = JSON.stringify(p.camera);
+      if (nextCameraSig !== lastCameraSig) {
+        lastCameraSig = nextCameraSig;
+        applyCamera();
+      }
+      dirty = true;
+      startLoop();
+    };
+
     const api: SharedStageApi = {
       exportPng,
       copyPng,
@@ -827,19 +918,43 @@ export function SharedStage({
     return () => {
       resizeObserver.disconnect();
       controls.dispose();
-      meshes.forEach((m) => m.geometry.dispose());
-      material.dispose();
+      const disposedGeometries = new Set<THREE.BufferGeometry>();
+      const disposedMaterials = new Set<THREE.Material>();
+      meshGroup.traverse((object) => {
+        if (object instanceof THREE.Mesh) {
+          if (object.geometry && !disposedGeometries.has(object.geometry)) {
+            disposedGeometries.add(object.geometry);
+            object.geometry.dispose();
+          }
+          const mats = Array.isArray(object.material) ? object.material : [object.material];
+          for (const mat of mats) {
+            if (mat && !disposedMaterials.has(mat)) {
+              disposedMaterials.add(mat);
+              mat.dispose();
+            }
+          }
+        }
+      });
+      meshes.forEach((m) => {
+        if (m.geometry && !disposedGeometries.has(m.geometry)) {
+          disposedGeometries.add(m.geometry);
+          m.geometry.dispose();
+        }
+      });
+      if (!disposedMaterials.has(material)) material.dispose();
       envTarget?.dispose();
       pmrem.dispose();
       renderer.dispose();
       textures.forEach((t) => t.dispose());
+      syncRef.current = null;
       rafRef.current !== null && cancelAnimationFrame(rafRef.current);
     };
   }, [sceneKey]);
 
   // Non-geometry prop changes just flag a redraw.
   useEffect(() => {
-    apiRef.current?.redraw();
+    if (syncRef.current) syncRef.current();
+    else apiRef.current?.redraw();
   }, [materialId, tuning, lighting, motion, camera, guide, flip, backdrop]);
 
   const css = guideCss(guide);

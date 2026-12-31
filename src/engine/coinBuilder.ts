@@ -28,8 +28,8 @@ export function buildCoin({
   const root = new THREE.Group();
   const { radius, thickness, reeds } = geometry;
 
-  // ── Reeded edge: a ring of thin vertical slats around the circumference ──
-  const reedGeo = new THREE.BoxGeometry(0.02, thickness, 0.10);
+  // ── Reeded edge: a ring of thin radial slats around the circumference ──
+  const reedGeo = new THREE.BoxGeometry(0.025, 0.10, thickness * 1.02);
   const reedMat = new THREE.MeshPhysicalMaterial({
     color: metalColor,
     metalness: 0.9,
@@ -39,8 +39,8 @@ export function buildCoin({
   for (let i = 0; i < reeds; i += 1) {
     const angle = (i / reeds) * Math.PI * 2;
     const reed = new THREE.Mesh(reedGeo, reedMat);
-    reed.position.set(Math.cos(angle) * (radius + 0.02), 0, Math.sin(angle) * (radius + 0.02));
-    reed.rotation.y = angle;
+    reed.position.set(Math.cos(angle) * (radius + 0.04), Math.sin(angle) * (radius + 0.04), 0);
+    reed.rotation.z = angle - Math.PI / 2;
     root.add(reed);
   }
 
@@ -56,6 +56,8 @@ export function buildCoin({
     envMapIntensity: 1.5,
   });
   const body = new THREE.Mesh(bodyGeo, bodyMat);
+  // Stand the coin upright facing the camera (cylinder axis defaults to Y).
+  body.rotation.x = Math.PI / 2;
   root.add(body);
 
   // ── Face decals (front & back) ──
@@ -152,7 +154,7 @@ function coinFaceTexture({
     ctx.rotate(startAngle);
     const step = sweep / Math.max(1, text.length - 1);
     ctx.fillStyle = '#4a2a00';
-    ctx.font = `bold ${size * 0.07}px var(--font-display)`;
+    ctx.font = `bold ${size * 0.07}px 'Archivo Black', 'Arial Black', Impact, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     for (let i = 0; i < text.length; i += 1) {

@@ -124,10 +124,10 @@ function labelTexture({ title, side, sideLabel, tracks }: CassetteArt): HTMLCanv
 
   // Mixtape title (large, top).
   ctx.fillStyle = '#ffe500';
-  ctx.font = `bold ${64 * s}px var(--font-display)`;
+  ctx.font = `bold ${48 * s}px 'Archivo Black', 'Arial Black', Impact, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(title.toUpperCase(), w / 2, 150 * s);
+  ctx.fillText(title.toUpperCase(), w / 2, 120 * s);
 
   // Divider.
   ctx.strokeStyle = '#ffe500';
@@ -141,19 +141,19 @@ function labelTexture({ title, side, sideLabel, tracks }: CassetteArt): HTMLCanv
   ctx.fillStyle = '#ffe500';
   ctx.fillRect(60 * s, 250 * s, 260 * s, 70 * s);
   ctx.fillStyle = '#0b0a10';
-  ctx.font = `bold ${34 * s}px var(--font-display)`;
+  ctx.font = `bold ${34 * s}px 'Archivo Black', 'Arial Black', Impact, sans-serif`;
   ctx.textAlign = 'center';
   ctx.fillText(`SIDE ${side}`, 190 * s, 294 * s);
 
   // Side label copy (top-right).
   ctx.fillStyle = '#c7c3ff';
-  ctx.font = `${24 * s}px var(--font-body)`;
+  ctx.font = `${24 * s}px 'Space Grotesk', Arial, sans-serif`;
   ctx.textAlign = 'left';
   ctx.fillText(sideLabel, 360 * s, 288 * s);
 
   // Track list (bottom half).
   ctx.fillStyle = '#e8e4ff';
-  ctx.font = `bold ${30 * s}px var(--font-mono)`;
+  ctx.font = `bold ${30 * s}px 'JetBrains Mono', Consolas, monospace`;
   ctx.textAlign = 'left';
   const trackX = 120 * s;
   let ty = 390 * s;
@@ -168,7 +168,7 @@ function labelTexture({ title, side, sideLabel, tracks }: CassetteArt): HTMLCanv
 
   // NIHCAS stamp bottom-right.
   ctx.fillStyle = '#3a3250';
-  ctx.font = `bold ${22 * s}px var(--font-pixel)`;
+  ctx.font = `bold ${22 * s}px 'Silkscreen', monospace`;
   ctx.textAlign = 'right';
   ctx.fillText('NIHCAS · 2027', w - 60 * s, h - 60 * s);
 
@@ -202,9 +202,20 @@ export function buildCassetteWithRefs({
   body.receiveShadow = true;
   root.add(body);
 
-  const rimGeo = new THREE.BoxGeometry(caseW + 0.06, caseH + 0.06, caseD + 0.08, 4, 4, 4);
-  const rim = new THREE.Mesh(rimGeo, edgeMat);
-  root.add(rim);
+  // Thin perimeter frame (a solid box here would occlude the J-card label).
+  const frameD = caseD + 0.06;
+  const barH = 0.055;
+  const barY = new THREE.BoxGeometry(caseW + 0.06, barH, frameD);
+  const topBar = new THREE.Mesh(barY, edgeMat);
+  topBar.position.y = caseH / 2 + barH * 0.2;
+  const botBar = topBar.clone();
+  botBar.position.y = -caseH / 2 - barH * 0.2;
+  const barX = new THREE.BoxGeometry(barH, caseH + 0.06, frameD);
+  const leftBar = new THREE.Mesh(barX, edgeMat);
+  leftBar.position.x = -caseW / 2 - barH * 0.2;
+  const rightBar = leftBar.clone();
+  rightBar.position.x = caseW / 2 + barH * 0.2;
+  root.add(topBar, botBar, leftBar, rightBar);
 
   const labelTex = new THREE.CanvasTexture(labelTexture(art));
   labelTex.colorSpace = THREE.SRGBColorSpace;

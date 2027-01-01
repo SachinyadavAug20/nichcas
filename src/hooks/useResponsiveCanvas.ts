@@ -29,6 +29,11 @@ export function useResponsiveCanvas(
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ width: 1, height: 1, dpr: 1 });
 
+  // Keep the latest callback in a ref so the ResizeObserver effect only mounts
+  // once and never tears down / re-initializes on every React state update.
+  const onResizeRef = useRef(onResize);
+  onResizeRef.current = onResize;
+
   const handleResize = useCallback(
     (entries: ResizeObserverEntry[]) => {
       const entry = entries[0];
@@ -47,9 +52,9 @@ export function useResponsiveCanvas(
         canvas.style.display = 'block';
       }
       setSize({ width: nextWidth, height: nextHeight, dpr });
-      onResize?.(nextWidth, nextHeight, dpr);
+      onResizeRef.current?.(nextWidth, nextHeight, dpr);
     },
-    [onResize],
+    [],
   );
 
   useEffect(() => {
@@ -67,12 +72,12 @@ export function useResponsiveCanvas(
     canvas.style.height = '100%';
     canvas.style.display = 'block';
     setSize({ width: initWidth, height: initHeight, dpr });
-    onResize?.(initWidth, initHeight, dpr);
+    onResizeRef.current?.(initWidth, initHeight, dpr);
 
     const observer = new ResizeObserver(handleResize);
     observer.observe(container);
     return () => observer.disconnect();
-  }, [handleResize, onResize]);
+  }, [handleResize]);
 
   return {
     containerRef,

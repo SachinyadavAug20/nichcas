@@ -23,71 +23,58 @@ const THEMES: Theme[] = [
     id: 'os9',
     name: 'OS 9 Mint & Lilac',
     colors: [
-      { role: 'bg', hex: '#e6dcfa', locked: false },
-      { role: 'surface', hex: '#f9f8f4', locked: false },
-      { role: 'mint', hex: '#7bf1a8', locked: false },
-      { role: 'ink', hex: '#000000', locked: false },
-      { role: 'accent', hex: '#ff7eb6', locked: false },
+      { role: 'PRIMARY', hex: '#7bf1a8', locked: false },
+      { role: 'ACCENT', hex: '#ff7eb6', locked: false },
+      { role: 'SURFACE', hex: '#f9f8f4', locked: false },
+      { role: 'INK', hex: '#000000', locked: false },
+      { role: 'HIGHLIGHT', hex: '#ffe500', locked: false },
     ],
   },
   {
     id: 'brutalist',
     name: 'Brutalist Yellow',
     colors: [
-      { role: 'bg', hex: '#ffe500', locked: false },
-      { role: 'surface', hex: '#fffef9', locked: false },
-      { role: 'mint', hex: '#000000', locked: false },
-      { role: 'ink', hex: '#000000', locked: false },
-      { role: 'accent', hex: '#ff7eb6', locked: false },
+      { role: 'PRIMARY', hex: '#ffe500', locked: false },
+      { role: 'ACCENT', hex: '#ff7eb6', locked: false },
+      { role: 'SURFACE', hex: '#fffef9', locked: false },
+      { role: 'INK', hex: '#000000', locked: false },
+      { role: 'HIGHLIGHT', hex: '#7b4dff', locked: false },
     ],
   },
   {
     id: 'midnight',
     name: 'Midnight Violet',
     colors: [
-      { role: 'bg', hex: '#1a0d2e', locked: false },
-      { role: 'surface', hex: '#2d1750', locked: false },
-      { role: 'mint', hex: '#7b4dff', locked: false },
-      { role: 'ink', hex: '#fffef9', locked: false },
-      { role: 'accent', hex: '#ffe500', locked: false },
+      { role: 'PRIMARY', hex: '#7b4dff', locked: false },
+      { role: 'ACCENT', hex: '#ffe500', locked: false },
+      { role: 'SURFACE', hex: '#2d1750', locked: false },
+      { role: 'INK', hex: '#fffef9', locked: false },
+      { role: 'HIGHLIGHT', hex: '#ff7eb6', locked: false },
     ],
   },
   {
     id: 'acid',
     name: 'Acid Lime',
     colors: [
-      { role: 'bg', hex: '#b6ff2e', locked: false },
-      { role: 'surface', hex: '#f6ffb8', locked: false },
-      { role: 'mint', hex: '#1f8f55', locked: false },
-      { role: 'ink', hex: '#000000', locked: false },
-      { role: 'accent', hex: '#ff7eb6', locked: false },
+      { role: 'PRIMARY', hex: '#b6ff2e', locked: false },
+      { role: 'ACCENT', hex: '#ff7eb6', locked: false },
+      { role: 'SURFACE', hex: '#f6ffb8', locked: false },
+      { role: 'INK', hex: '#000000', locked: false },
+      { role: 'HIGHLIGHT', hex: '#1f8f55', locked: false },
     ],
   },
   {
     id: 'clay',
     name: 'Terracotta Clay',
     colors: [
-      { role: 'bg', hex: '#e7a383', locked: false },
-      { role: 'surface', hex: '#ffd9c4', locked: false },
-      { role: 'mint', hex: '#7e4534', locked: false },
-      { role: 'ink', hex: '#2a2035', locked: false },
-      { role: 'accent', hex: '#ff8c61', locked: false },
+      { role: 'PRIMARY', hex: '#e7a383', locked: false },
+      { role: 'ACCENT', hex: '#ff8c61', locked: false },
+      { role: 'SURFACE', hex: '#ffd9c4', locked: false },
+      { role: 'INK', hex: '#2a2035', locked: false },
+      { role: 'HIGHLIGHT', hex: '#7e4534', locked: false },
     ],
   },
 ];
-
-function oklchToHex(o: { l: number; c: number; h: number }): string {
-  // Simplified OKLCH → sRGB approximation
-  const { l, c, h } = o;
-  const hr = (h / 360) * 2 * Math.PI;
-  const a = Math.cos(hr) * c;
-  const b = Math.sin(hr) * c;
-  const r = Math.min(1, Math.max(0, l * 1.0 + a * 0.8 + b * 0.2));
-  const g = Math.min(1, Math.max(0, l * 1.0 - a * 0.4 + b * 0.6));
-  const bl = Math.min(1, Math.max(0, l * 1.0 - a * 0.2 - b * 0.9));
-  const toHex = (v: number) => Math.round(v * 255).toString(16).padStart(2, '0');
-  return `#${toHex(r)}${toHex(g)}${toHex(bl)}`;
-}
 
 function relativeLuminance(hex: string): number {
   const m = hex.slice(1).match(/[\da-f]{2}/gi);
@@ -162,21 +149,26 @@ export function PaletteLabPage() {
   };
 
   const copyCss = () => {
-    const vars = colors.map((c) => `  --nihc-${c.role}: ${c.hex};`).join('\n');
+    const vars = colors.map((c) => `  --nihc-${c.role.toLowerCase()}: ${c.hex};`).join('\n');
     const css = `:root {\n${vars}\n}`;
     void navigator.clipboard.writeText(css);
   };
 
   const copyTailwind = () => {
-    const themeMap = colors.map((c) => `'${c.role}': '${c.hex}',`).join('\n');
+    const themeMap = colors.map((c) => `'${c.role.toLowerCase()}': '${c.hex}',`).join('\n');
     const tw = `module.exports = {\n  theme: {\n    extend: {\n      colors: {\n        nihcas: {\n${themeMap}\n        }\n      }\n    }\n  }\n}`;
     void navigator.clipboard.writeText(tw);
+  };
+
+  const hexToRgb = (hex: string): { r: number; g: number; b: number } => {
+    const m = hex.slice(1).match(/[\da-f]{2}/gi);
+    if (!m) return { r: 0, g: 0, b: 0 };
+    return { r: parseInt(m[0], 16), g: parseInt(m[1], 16), b: parseInt(m[2], 16) };
   };
 
   const downloadPaletteCard = useCallback(() => {
     const preview = previewRef.current;
     if (!preview) return;
-    // Render the preview card to a canvas and download as PNG.
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const rect = preview.getBoundingClientRect();
     const w = Math.max(1, Math.floor(rect.width * dpr));
@@ -186,69 +178,58 @@ export function PaletteLabPage() {
     canvas.height = h;
     const ctx = canvas.getContext('2d')!;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.rect(0, 0, rect.width, rect.height);
-    ctx.clip();
-    preview.scrollIntoView?.();
-    // Use html2canvas-like approach via drawWindow is not available; instead render a snapshot.
-    // Fallback: build a deterministic card canvas from the palette.
     drawPaletteCard(ctx, rect.width, rect.height, colors);
     canvas.toBlob((b) => {
       if (b) downloadBlob(b, `nihcas-palette-${themeId}.png`);
     }, 'image/png');
   }, [colors, themeId]);
 
-  const hexToRgb = (hex: string): { r: number; g: number; b: number } => {
-    const m = hex.slice(1).match(/[\da-f]{2}/gi);
-    if (!m) return { r: 0, g: 0, b: 0 };
-    return { r: parseInt(m[0], 16), g: parseInt(m[1], 16), b: parseInt(m[2], 16) };
-  };
-
   const drawPaletteCard = (ctx: CanvasRenderingContext2D, w: number, h: number, cols: typeof colors) => {
-    const bg = cols.find((c) => c.role === 'bg')?.hex ?? '#e6dcfa';
-    const surface = cols.find((c) => c.role === 'surface')?.hex ?? '#f9f8f4';
-    const mint = cols.find((c) => c.role === 'mint')?.hex ?? '#7bf1a8';
-    const ink = cols.find((c) => c.role === 'ink')?.hex ?? '#000000';
-    const accent = cols.find((c) => c.role === 'accent')?.hex ?? '#ff7eb6';
+    const primary = cols.find((c) => c.role === 'PRIMARY')?.hex ?? '#7bf1a8';
+    const accent = cols.find((c) => c.role === 'ACCENT')?.hex ?? '#ff7eb6';
+    const surface = cols.find((c) => c.role === 'SURFACE')?.hex ?? '#f9f8f4';
+    const ink = cols.find((c) => c.role === 'INK')?.hex ?? '#000000';
+    const highlight = cols.find((c) => c.role === 'HIGHLIGHT')?.hex ?? '#ffe500';
 
-    ctx.fillStyle = bg;
+    ctx.fillStyle = surface;
     ctx.fillRect(0, 0, w, h);
 
     // Window frame (OS 9 style).
     const frameW = w * 0.92;
-    const frameH = h * 0.72;
+    const frameH = h * 0.62;
     const fx = (w - frameW) / 2;
-    const fy = h * 0.14;
+    const fy = h * 0.06;
     ctx.fillStyle = surface;
     ctx.fillRect(fx, fy, frameW, frameH);
     ctx.strokeStyle = ink;
     ctx.lineWidth = 3;
     ctx.strokeRect(fx, fy, frameW, frameH);
-    // Title bar.
-    ctx.fillStyle = mint;
-    ctx.fillRect(fx, fy, frameW, 30);
+    ctx.fillStyle = primary;
+    ctx.fillRect(fx, fy, frameW, 32);
     ctx.fillStyle = ink;
     ctx.font = 'bold 14px monospace';
-    ctx.fillText('palette.app', fx + 10, fy + 21);
+    ctx.fillText('palette.app', fx + 10, fy + 22);
     ctx.lineWidth = 2;
-    ctx.strokeRect(fx, fy + 30, frameW, frameH - 30);
+    ctx.strokeRect(fx, fy + 32, frameW, frameH - 32);
 
-    // Swatch bars full width below window.
-    const barH = h * 0.08;
-    const gap = h * 0.015;
-    let y = fy + frameH + gap * 2;
+    // Swatch columns.
+    const colW = frameW * 0.17;
+    const gap = frameW * 0.012;
+    let x = fx + gap;
+    const colH = frameH * 0.55;
+    const cy = fy + frameH - colH - 14;
     cols.forEach((c) => {
       ctx.fillStyle = c.hex;
-      ctx.fillRect(fx, y, frameW, barH);
+      ctx.fillRect(x, cy, colW, colH);
       ctx.strokeStyle = ink;
       ctx.lineWidth = 2;
-      ctx.strokeRect(fx, y, frameW, barH);
-      ctx.fillStyle = c.role === 'bg' || c.role === 'surface' ? ink : ink;
-      ctx.font = 'bold 12px monospace';
-      ctx.fillText(c.role.toUpperCase(), fx + 10, y + barH / 2 + 4);
-      ctx.fillStyle = ink;
-      ctx.font = '11px monospace';
-      ctx.fillText(c.hex, fx + frameW - 10 - ctx.measureText(c.hex).width, y + barH / 2 + 4);
-      y += barH + gap;
+      ctx.strokeRect(x, cy, colW, colH);
+      ctx.fillStyle = c.role === 'SURFACE' || c.role === 'INK' ? '#fff' : ink;
+      ctx.font = 'bold 13px monospace';
+      ctx.fillText(c.hex, x + 8, cy + colH - 26);
+      ctx.font = 'bold 11px monospace';
+      ctx.fillText(c.role, x + 8, cy + colH - 8);
+      x += colW + gap;
     });
   };
 
@@ -277,21 +258,23 @@ export function PaletteLabPage() {
         <div className="tool-playground">
           <OSWindow title="palette.stage" titleMeta="OKLCH · WCAG" tone="mint" className="tool-stage" noPadding>
             <div className="palette-stage" ref={previewRef}>
-              <div className="palette-swatch-bar">
+              {/* Top 60%: 5 tall Neo-Brutalist color columns. */}
+              <div className="palette-columns">
                 {colors.map((entry) => (
-                  <div
-                    key={entry.role}
-                    className="palette-swatch"
-                    onClick={() => void navigator.clipboard.writeText(entry.hex)}
-                  >
-                    <div className="palette-swatch__chip" style={{ background: entry.hex }} />
-                    <div className="palette-swatch__meta">
-                      <span className="palette-swatch__role mono">{entry.role.toUpperCase()}</span>
-                      <span className="palette-swatch__hex mono">{entry.hex}</span>
+                  <div key={entry.role} className="palette-column">
+                    <div
+                      className="palette-chip"
+                      style={{ background: entry.hex }}
+                      onClick={() => void navigator.clipboard.writeText(entry.hex)}
+                      title={`Copy ${entry.hex}`}
+                    />
+                    <div className="palette-column__meta">
+                      <span className="palette-column__role">{entry.role}</span>
+                      <span className="palette-column__hex mono">{entry.hex}</span>
                     </div>
                     <button
                       type="button"
-                      className={cn('palette-swatch__lock', entry.locked && 'is-locked')}
+                      className={cn('palette-lock', entry.locked && 'is-locked')}
                       aria-pressed={entry.locked}
                       onClick={() => toggleLock(entry.role)}
                       title={entry.locked ? 'Unlock' : 'Lock'}
@@ -301,14 +284,33 @@ export function PaletteLabPage() {
                   </div>
                 ))}
               </div>
-              {/* Live Mini OS 9 UI Preview Card themed with the active palette. */}
-              <div className="palette-preview-card">
-                <div className="palette-preview__window">
-                  <div className="palette-preview__bar">palette.app</div>
-                  <div className="palette-preview__body">
-                    <div className="palette-preview__swatch" />
-                    <button className="palette-preview__btn">APPLY</button>
-                    <span className="palette-preview__badge">NEW</span>
+
+              {/* Bottom 40%: contrast matrix (left) + live themed preview (right). */}
+              <div className="palette-bottom">
+                <div className="palette-contrast">
+                  <h3 className="palette-section__title">WCAG CONTRAST MATRIX</h3>
+                  <div className="contrast-list">
+                    {contrastMatrix.map((pair, i) => (
+                      <div key={i} className="contrast-row">
+                        <span className="contrast-pair">{pair.a} ↔ {pair.b}</span>
+                        <span className={cn('contrast-ratio', pair.level === 'Fail' ? 'is-fail' : 'is-pass')}>
+                          {pair.ratio}:1 · {pair.level}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="palette-preview">
+                  <h3 className="palette-section__title">LIVE OS 9 PREVIEW</h3>
+                  <div className="palette-preview-card" ref={previewRef}>
+                    <div className="palette-preview__window">
+                      <div className="palette-preview__bar">palette.app</div>
+                      <div className="palette-preview__body">
+                        <div className="palette-preview__swatch" />
+                        <button className="palette-preview__btn">APPLY</button>
+                        <span className="palette-preview__badge">NEW</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -362,22 +364,6 @@ export function PaletteLabPage() {
               <button type="button" className="btn btn--primary btn--block" onClick={randomize}>
                 <Wand size={14} aria-hidden="true" /> RANDOMIZE PALETTE
               </button>
-            </div>
-            <div className="panel-section">
-              <h3 className="panel-section__title">
-                <span>CONTRAST</span>
-                <small>WCAG AA / AAA</small>
-              </h3>
-              <div className="contrast-list">
-                {contrastMatrix.map((pair, i) => (
-                  <div key={i} className="contrast-row">
-                    <span className="contrast-pair">{pair.a} ↔ {pair.b}</span>
-                    <span className={cn('contrast-ratio', pair.level === 'Fail' ? 'is-fail' : 'is-pass')}>
-                      {pair.ratio}:1 · {pair.level}
-                    </span>
-                  </div>
-                ))}
-              </div>
             </div>
             <div className="panel-section">
               <h3 className="panel-section__title">

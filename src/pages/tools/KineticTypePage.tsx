@@ -10,27 +10,36 @@ import { cn, downloadBlob } from '../../lib/utils';
 import { useResponsiveCanvas } from '../../hooks/useResponsiveCanvas';
 
 /* ─────────────────────────────────────────────────────────────
-   Tool 05 — Kinetic Type & Motion Reel (Canvas2D + WebCodecs)
+   Tool 05 — Kinetic Type & Motion Reel (Canvas2D)
    ───────────────────────────────────────────────────────────── */
 
 const MODES: Array<{ id: string; label: string }> = [
-  { id: 'wave', label: 'Wave Warp' },
+  { id: 'wave', label: 'Block Wave' },
   { id: 'cylinder', label: 'Cylinder Spin' },
   { id: 'echo', label: 'Echo Stack' },
   { id: 'marquee', label: 'Brutalist Marquee' },
-  { id: 'pop', label: 'Elastic Pop' },
+  { id: 'pop', label: 'Electric Pop' },
 ] as const;
+
+const GRADIENTS: Array<{ id: string; label: string; a: string; b: string }> = [
+  { id: 'sunset', label: 'Sunset', a: '#ff7eb6', b: '#ff8c61' },
+  { id: 'royal', label: 'Royal', a: '#7b4dff', b: '#7bf1a8' },
+  { id: 'gold', label: 'Gold', a: '#ffe500', b: '#ff7eb6' },
+  { id: 'plasma', label: 'Plasma', a: '#b6ff2e', b: '#7b4dff' },
+];
 
 export function KineticTypePage() {
   usePageTitle('Kinetic Type');
   const [text, setText] = useState('NIHCAS');
   const [mode, setMode] = useState<string>('wave');
-  const [colorA, setColorA] = useState('#ff7eb6');
-  const [colorB, setColorB] = useState('#7b4dff');
+  const [gradientId, setGradientId] = useState<string>('royal');
+  const [stroke, setStroke] = useState(4);
   const [loop, setLoop] = useState(4);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const rafRef = useRef(0);
   const startRef = useRef(0);
+  const rafRef = useRef(0);
+
+  const gradient = GRADIENTS.find((item) => item.id === gradientId) ?? GRADIENTS[0];
 
   // Responsive full-bleed canvas.
   const { containerRef, canvasRef: responsiveCanvasRef, width, height, dpr } = useResponsiveCanvas(
@@ -49,59 +58,78 @@ export function KineticTypePage() {
   const draw = useCallback(
     (ctx: CanvasRenderingContext2D, cssW: number, cssH: number) => {
       const t = (performance.now() - startRef.current) / 1000;
-      // Solid backdrop so the kinetic type reads as a centered object on the canvas.
-      ctx.fillStyle = '#1a0d2e';
+      // Vivid duotone backdrop so the kinetic type fills the stage.
+      const backdrop = ctx.createLinearGradient(0, 0, cssW, cssH);
+      backdrop.addColorStop(0, gradient.a);
+      backdrop.addColorStop(1, gradient.b);
+      ctx.fillStyle = backdrop;
       ctx.fillRect(0, 0, cssW, cssH);
-      // Subtle center vignette so the middle of the canvas is brightest.
-      const vignette = ctx.createRadialGradient(cssW / 2, cssH / 2, 0, cssW / 2, cssH / 2, Math.min(cssW, cssH) / 2);
-      vignette.addColorStop(0, 'rgba(255, 255, 255, 0.28)');
-      vignette.addColorStop(1, 'rgba(255, 255, 255, 0)');
-      ctx.fillStyle = vignette;
-      ctx.fillRect(0, 0, cssW, cssH);
+
       ctx.save();
       ctx.translate(cssW / 2, cssH / 2);
-      const lines = text.split(' ');
+
+      const lines = text.split('\n');
       const count = Math.max(1, lines.length);
-      // Font size scales with canvas width so the default word fills 65%–85% of stage width.
-      const fontSize = Math.max(28, Math.min(cssW, cssH) * 0.14);
+
+      // Hero-scaled: the type fills >= 70% of the canvas width/height.
+      const maxFont = Math.min(cssW, cssH);
+      const fontSize = Math.max(24, Math.min(maxFont * 0.62, maxFont / Math.max(count, 1) * 0.9));
+
       ctx.font = `bold ${fontSize}px "Archivo Black", "Arial Black", Impact, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.lineWidth = 3;
+
+      // Duotone gradient fill across the type.
+      const typeGrad = ctx.createLinearGradient(-cssW / 2, 0, cssW / 2, 0);
+      typeGrad.addColorStop(0, gradient.a);
+      typeGrad.addColorStop(1, gradient.b);
+
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = stroke;
       ctx.strokeStyle = '#000';
+
       lines.forEach((line, i) => {
-        const y = ((i - (count - 1) / 2) * fontSize * 1.4) % cssH;
+        const baseY = ((i - (count - 1) / 2) * fontSize * 1.15);
         ctx.save();
-        ctx.translate(0, y);
+        ctx.translate(0, baseY);
+
         if (mode === 'wave') {
-          const wave = Math.sin(t * 2 + i) * 20;
-          ctx.translate(wave, 0);
-          ctx.rotate(Math.sin(t + i) * 0.1);
+          // Block wave: each line drifts up/down in a sine wave.
+          const wave = Math.sin(t * 2.2 + i * 1.3) * 26;
+          ctx.translate(0, wave);
+          ctx.rotate(Math.sin(t * 0.9 + i) * 0.06);
         } else if (mode === 'cylinder') {
-          const spin = (t * 1.5 + i * 0.5) % (Math.PI * 2);
-          ctx.scale(Math.cos(spin), 1);
-          ctx.translate(0, Math.sin(spin) * 40);
+          // Cylinder spin: scale-x flips the type around a vertical axis.
+          const spin = (t * 1.6 + i * 0.5) % (Math.PI * 2);
+          const sx = Math.cos(spin);
+          ctx.scale(sx, 1);
+          ctx.translate(0, Math.sin(spin) * 30);
         } else if (mode === 'echo') {
-          const delay = i * 0.15;
+          // Echo stack: staggered fading trails.
+          const delay = i * 0.18;
           const tt = Math.max(0, t - delay);
-          ctx.translate(Math.sin(tt * 2) * 10, Math.cos(tt * 1.5) * 10);
-          ctx.globalAlpha = 1 - delay / 2;
+          ctx.translate(Math.sin(tt * 2.5) * 14, Math.cos(tt * 1.8) * 14);
+          ctx.globalAlpha = Math.max(0.35, 1 - delay / 2);
         } else if (mode === 'marquee') {
-          const x = ((-t * 120 + i * 200) % (cssW + 200)) - 100;
+          // Brutalist marquee: hard horizontal scroll.
+          const x = ((-t * 150 + i * 220) % (cssW + 240)) - 120;
           ctx.translate(x, 0);
         } else if (mode === 'pop') {
-          const s = 1 + Math.sin(t * 4 + i) * 0.15;
+          // Electric pop: breathing scale pulse.
+          const s = 1 + Math.sin(t * 3.5 + i * 0.7) * 0.12;
           ctx.scale(s, s);
         }
-        ctx.fillStyle = i % 2 === 0 ? colorA : colorB;
+
+        ctx.fillStyle = typeGrad;
         ctx.strokeText(line, 0, 0);
         ctx.fillText(line, 0, 0);
         ctx.restore();
       });
       ctx.restore();
+
       rafRef.current = requestAnimationFrame(() => draw(ctx, cssW, cssH));
     },
-    [text, mode, colorA, colorB, loop],
+    [text, mode, gradientId, stroke, loop],
   );
 
   useEffect(() => {
@@ -117,7 +145,7 @@ export function KineticTypePage() {
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
-  }, [text, mode, colorA, colorB, loop, width, height, dpr, responsiveCanvasRef, draw]);
+  }, [text, mode, gradientId, stroke, loop, width, height, dpr, responsiveCanvasRef, draw]);
 
   const exportPng = () => {
     const canvas = responsiveCanvasRef.current;
@@ -138,8 +166,8 @@ export function KineticTypePage() {
             <span className="eyebrow">TOOL 05 · KINETIC TYPE</span>
             <h1 className="subhero__title">Type that moves</h1>
             <p className="subhero__copy">
-              Deterministic typographic posters and loops: Wave Warp, Cylinder Spin, Echo Stack, Brutalist Marquee,
-              Elastic Pop. Two-color fills, gradient sticker layer, 2s–6s loops.
+              Bold hero-scaled kinetic typography and loops: Block Wave, Cylinder Spin, Echo Stack, Brutalist Marquee,
+              Electric Pop. Vivid duotone fills, dynamic stroke outlines, crisp motion that fills the stage.
             </p>
           </div>
         </header>
@@ -191,26 +219,48 @@ export function KineticTypePage() {
             <div className="panel-section">
               <h3 className="panel-section__title">
                 <span>FILL</span>
-                <small>TWO-COLOR</small>
+                <small>DUOTONE GRADIENT</small>
+              </h3>
+              <div className="chip-row" role="group" aria-label="Gradients">
+                {GRADIENTS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={cn('chip', gradientId === item.id && 'is-active')}
+                    aria-pressed={gradientId === item.id}
+                    style={{
+                      background: `linear-gradient(90deg, ${item.a}, ${item.b})`,
+                      borderColor: '#000',
+                      color: '#000',
+                    }}
+                    onClick={() => setGradientId(item.id)}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="panel-section">
+              <h3 className="panel-section__title">
+                <span>STROKE</span>
+                <small>OUTLINE</small>
               </h3>
               <div className="field">
-                <label className="field__label">Color A</label>
+                <div className="range-field__head">
+                  <label className="range-field__label" htmlFor="kinetic-stroke">Stroke width</label>
+                  <output className="range-field__value" htmlFor="kinetic-stroke">
+                    {stroke}px
+                  </output>
+                </div>
                 <input
-                  id="kinetic-color-a"
-                  type="color"
-                  className="input input--color"
-                  value={colorA}
-                  onChange={(event) => setColorA(event.target.value)}
-                />
-              </div>
-              <div className="field">
-                <label className="field__label">Color B</label>
-                <input
-                  id="kinetic-color-b"
-                  type="color"
-                  className="input input--color"
-                  value={colorB}
-                  onChange={(event) => setColorB(event.target.value)}
+                  id="kinetic-stroke"
+                  type="range"
+                  className="range range--pink"
+                  min={0}
+                  max={10}
+                  step={1}
+                  value={stroke}
+                  onChange={(event) => setStroke(Number(event.target.value))}
                 />
               </div>
             </div>

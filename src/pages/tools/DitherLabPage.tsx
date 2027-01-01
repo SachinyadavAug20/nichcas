@@ -18,29 +18,80 @@ const SAMPLES: Array<{ id: string; name: string; draw: (ctx: CanvasRenderingCont
     id: 'peahen',
     name: 'Peahen',
     draw: (ctx, w, h) => {
-      const cx = w / 2, cy = h * 0.4, r = w * 0.22;
+      const cx = w / 2, cy = h * 0.42, r = w * 0.24;
+      // Body.
       ctx.fillStyle = '#e6dcfa';
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#000';
-      ctx.lineWidth = 6;
-      ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#000'; ctx.lineWidth = 5; ctx.stroke();
+      // Neck + head crest.
       ctx.fillStyle = '#ff7eb6';
       ctx.beginPath();
-      ctx.moveTo(cx - r * 0.7, cy + r * 0.5);
-      ctx.quadraticCurveTo(cx, cy - r * 0.6, cx + r * 0.7, cy + r * 0.5);
-      ctx.quadraticCurveTo(cx + r, cy - r * 0.1, cx - r * 0.7, cy + r * 0.5);
-      ctx.fill();
-      ctx.fillStyle = '#ff7eb6';
+      ctx.moveTo(cx - r * 0.6, cy + r * 0.55);
+      ctx.quadraticCurveTo(cx, cy - r * 0.7, cx + r * 0.6, cy + r * 0.55);
+      ctx.quadraticCurveTo(cx + r * 0.9, cy - r * 0.05, cx - r * 0.6, cy + r * 0.55);
+      ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.stroke();
+      // Tail fan.
       ctx.beginPath();
-      ctx.moveTo(cx - r * 0.35, cy + r * 0.75);
-      ctx.lineTo(cx, cy + r * 0.9);
-      ctx.lineTo(cx + r * 0.35, cy + r * 0.75);
+      ctx.moveTo(cx - r * 0.4, cy + r * 0.85);
+      ctx.lineTo(cx, cy + r * 1.05);
+      ctx.lineTo(cx + r * 0.4, cy + r * 0.85);
+      ctx.fill(); ctx.stroke();
+      // Eye.
+      ctx.fillStyle = '#1a0d2e';
+      ctx.beginPath(); ctx.arc(cx + r * 0.25, cy - r * 0.05, r * 0.08, 0, Math.PI * 2); ctx.fill();
+    },
+  },
+  {
+    id: 'retro-bust',
+    name: 'Retro Bust',
+    draw: (ctx, w, h) => {
+      const cx = w / 2, cy = h * 0.5, r = w * 0.22;
+      // Head.
+      ctx.fillStyle = '#ffe500';
+      ctx.beginPath(); ctx.arc(cx, cy - r * 0.1, r * 0.85, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#000'; ctx.lineWidth = 5; ctx.stroke();
+      // Hair swoop.
+      ctx.fillStyle = '#1a0d2e';
+      ctx.beginPath();
+      ctx.arc(cx, cy - r * 0.55, r * 0.95, Math.PI * 0.15, Math.PI * 0.85);
+      ctx.lineTo(cx, cy - r * 0.55);
       ctx.fill();
-      ctx.strokeStyle = '#000';
-      ctx.lineWidth = 3;
-      ctx.stroke();
+      // Eyes.
+      ctx.fillStyle = '#000';
+      ctx.beginPath(); ctx.arc(cx - r * 0.3, cy - r * 0.18, r * 0.1, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx + r * 0.3, cy - r * 0.18, r * 0.1, 0, Math.PI * 2); ctx.fill();
+      // Smile.
+      ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(cx, cy + r * 0.1, r * 0.3, 0, Math.PI); ctx.stroke();
+      // Shoulders.
+      ctx.fillStyle = '#7bf1a8';
+      ctx.beginPath(); ctx.roundRect(cx - r * 1.1, cy + r * 0.35, r * 2.2, r * 0.7, r * 0.2); ctx.fill();
+      ctx.strokeStyle = '#000'; ctx.lineWidth = 4; ctx.stroke();
+    },
+  },
+  {
+    id: 'chrome-sphere',
+    name: 'Chrome Sphere',
+    draw: (ctx, w, h) => {
+      const cx = w / 2, cy = h / 2, r = w * 0.28;
+      const grad = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.35, r * 0.1, cx, cy, r);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.35, '#b8c0ff');
+      grad.addColorStop(0.65, '#1a0d2e');
+      grad.addColorStop(1, '#000000');
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#000'; ctx.lineWidth = 5; ctx.stroke();
+      // Specular highlight.
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.beginPath(); ctx.arc(cx - r * 0.35, cy - r * 0.35, r * 0.18, 0, Math.PI * 2); ctx.fill();
+      // Reflection stripe.
+      const stripe = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+      stripe.addColorStop(0, 'rgba(255,255,255,0.35)');
+      stripe.addColorStop(0.5, 'rgba(255,255,255,0)');
+      stripe.addColorStop(1, 'rgba(0,0,0,0.25)');
+      ctx.fillStyle = stripe;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
     },
   },
   {
@@ -49,72 +100,35 @@ const SAMPLES: Array<{ id: string; name: string; draw: (ctx: CanvasRenderingCont
     draw: (ctx, w, h) => {
       ctx.fillStyle = '#ffe500';
       ctx.beginPath();
-      ctx.moveTo(w * 0.6, h * 0.1);
-      ctx.lineTo(w * 0.4, h * 0.55);
-      ctx.lineTo(w * 0.525, h * 0.55);
-      ctx.lineTo(w * 0.475, h * 0.9);
-      ctx.lineTo(w * 0.675, h * 0.45);
-      ctx.lineTo(w * 0.55, h * 0.45);
+      ctx.moveTo(w * 0.55, h * 0.12);
+      ctx.lineTo(w * 0.38, h * 0.5);
+      ctx.lineTo(w * 0.5, h * 0.5);
+      ctx.lineTo(w * 0.45, h * 0.88);
+      ctx.lineTo(w * 0.62, h * 0.5);
+      ctx.lineTo(w * 0.5, h * 0.5);
       ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = '#000';
-      ctx.lineWidth = 4;
-      ctx.stroke();
+      ctx.strokeStyle = '#000'; ctx.lineWidth = 5; ctx.stroke();
       ctx.fillStyle = '#e6dcfa';
-      ctx.beginPath();
-      ctx.arc(w / 2, h / 2, w * 0.075, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#000';
-      ctx.lineWidth = 3;
-      ctx.stroke();
+      ctx.beginPath(); ctx.arc(w / 2, h / 2, w * 0.08, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.stroke();
     },
   },
   {
-    id: 'star',
-    name: 'Star',
+    id: 'checker-wave',
+    name: 'Checker Wave',
     draw: (ctx, w, h) => {
-      const cx = w / 2, cy = h / 2, outer = w * 0.22, inner = w * 0.11;
-      ctx.fillStyle = '#ffe500';
-      ctx.beginPath();
-      for (let i = 0; i < 10; i += 1) {
-        const radius = i % 2 === 0 ? outer : inner;
-        const angle = (Math.PI * i) / 5 - Math.PI / 2;
-        const x = cx + Math.cos(angle) * radius;
-        const y = cy + Math.sin(angle) * radius;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
+      const rows = 9, cols = 11;
+      const cw = w / cols, ch = h / rows;
+      for (let row = 0; row < rows; row += 1) {
+        for (let col = 0; col < cols; col += 1) {
+          const x = col * cw, y = row * ch;
+          const wave = Math.sin(col * 1.3 + row * 0.9) * 0.5 + 0.5;
+          ctx.fillStyle = wave > 0.5 ? '#ffe500' : '#1a0d2e';
+          ctx.fillRect(x, y, cw, ch);
+          ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.strokeRect(x, y, cw, ch);
+        }
       }
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = '#000';
-      ctx.lineWidth = 4;
-      ctx.stroke();
-      ctx.fillStyle = '#ffe500';
-      ctx.beginPath();
-      ctx.arc(cx, cy, w * 0.035, 0, Math.PI * 2);
-      ctx.fill();
-    },
-  },
-  {
-    id: 'heart',
-    name: 'Heart',
-    draw: (ctx, w, h) => {
-      const cx = w / 2, cy = h * 0.55, s = w * 0.18;
-      ctx.fillStyle = '#ff7eb6';
-      ctx.beginPath();
-      ctx.moveTo(cx, cy + s * 0.4);
-      ctx.bezierCurveTo(cx - s, cy - s * 0.2, cx - s * 1.4, cy + s * 0.2, cx - s * 0.5, cy + s * 1.2);
-      ctx.bezierCurveTo(cx - s * 0.1, cy + s * 1.6, cx, cy + s * 0.9, cx, cy + s * 0.9);
-      ctx.bezierCurveTo(cx, cy + s * 0.9, cx + s * 0.1, cy + s * 1.6, cx + s * 0.5, cy + s * 1.2);
-      ctx.bezierCurveTo(cx + s * 1.4, cy + s * 0.2, cx + s, cy - s * 0.2, cx, cy + s * 0.4);
-      ctx.fill();
-      ctx.strokeStyle = '#000';
-      ctx.lineWidth = 4;
-      ctx.stroke();
-      ctx.fillStyle = '#ffe500';
-      ctx.beginPath();
-      ctx.arc(cx, cy + s * 0.55, w * 0.05, 0, Math.PI * 2);
-      ctx.fill();
     },
   },
 ];
@@ -357,9 +371,10 @@ export function DitherLabPage() {
       // fully covered even if the caller passes stale/zero dimensions.
       const w = Math.max(1, Math.floor(canvas.clientWidth));
       const h = Math.max(1, Math.floor(canvas.clientHeight));
-      // Checkerboard mat behind the artwork.
-      ctx.fillStyle = '#1a0d2e';
+      // Checkerboard mat behind the artwork: subtle dark-violet/ink mat.
+      ctx.fillStyle = '#231636';
       ctx.fillRect(0, 0, w, h);
+      ctx.imageSmoothingEnabled = false;
       ctx.strokeStyle = '#7bf1a8';
       ctx.lineWidth = 1;
       ctx.setLineDash([10, 10]);

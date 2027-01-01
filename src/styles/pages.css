@@ -1302,7 +1302,15 @@
 }
 
 .tool-stage {
-  align-self: start;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 480px;
+}
+
+.tool-stage .os-window__body {
+  flex: 1;
+  min-height: 460px;
 }
 
 .tool-features {
@@ -1826,6 +1834,268 @@
   padding: 2px 6px;
 }
 
+/* ── Phase 2: Palette Lab bold full-height stage ───────────────────────── */
+.palette-stage {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 460px;
+  position: relative;
+  overflow: hidden;
+}
+
+.palette-columns {
+  display: flex;
+  flex: 1;
+  flex-direction: row;
+  gap: 10px;
+  width: 100%;
+  padding: 10px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.palette-column {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  gap: 8px;
+}
+
+.palette-chip {
+  flex: 1;
+  height: 0;
+  padding-bottom: 160%; /* tall column ~1.6:1 */
+  border: 2px solid var(--ink-black);
+  box-shadow: 3px 3px 0 var(--ink-black);
+  cursor: pointer;
+  transition: transform 90ms ease;
+}
+
+.palette-chip:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 var(--ink-black);
+}
+
+.palette-column__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.palette-column__role {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.palette-column__hex {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink-black);
+}
+
+.palette-lock {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  background: var(--window-cream);
+  border: 1.5px solid var(--ink-black);
+  border-radius: 3px;
+  font-size: 13px;
+  cursor: pointer;
+  align-self: center;
+  box-shadow: 2px 2px 0 var(--ink-black);
+}
+
+.palette-lock.is-locked {
+  background: var(--cta-yellow);
+}
+
+/* ── Phase 2: Doodle 3D sketchpad ─────────────────────────────────────── */
+.sketchpad-wrap {
+  position: relative;
+  width: 560px;
+  height: 560px;
+  background:
+    radial-gradient(circle, #b8c0ff 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(#b8c0ff 1px, transparent 1px) 0 0 / 24px 24px,
+    #fffef9;
+  border: 2px solid var(--ink-black);
+  box-shadow: 5px 5px 0 var(--ink-black);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.sketchpad {
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: transparent;
+}
+
+.sketchpad-prompt {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--ink-black);
+  background: rgba(255, 255, 249, 0.85);
+  border: 1.5px solid var(--ink-black);
+  padding: 4px 10px;
+  border-radius: 4px;
+  box-shadow: 2px 2px 0 var(--ink-black);
+  pointer-events: none;
+}
+
+.brush-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  flex-shrink: 0;
+  margin-right: 6px;
+}
+
+.brush-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 28px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  background: var(--window-cream);
+  border: 1.5px solid var(--ink-black);
+  border-radius: 10px;
+  box-shadow: 2px 2px 0 var(--ink-black);
+  cursor: pointer;
+}
+
+.brush-pill:hover {
+  background: var(--cta-yellow-soft);
+}
+
+.brush-pill.is-active {
+  background: var(--cta-yellow);
+  box-shadow: 2px 2px 0 var(--ink-black), 0 0 0 2px var(--cta-yellow) inset;
+}
+
+.palette-bottom {
+  display: flex;
+  flex-direction: row;
+  gap: 14px;
+  width: 100%;
+  height: 38%;
+  min-height: 150px;
+  padding: 0 10px 10px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.palette-contrast,
+.palette-preview {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  box-sizing: border-box;
+  background: var(--paper);
+  border: 2px solid var(--ink-black);
+  border-radius: 5px;
+  box-shadow: 3px 3px 0 var(--ink-black);
+  overflow: hidden;
+}
+
+.palette-section__title {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.palette-preview__window {
+  width: 100%;
+  height: 150px;
+  display: flex;
+  flex-direction: column;
+  background: #f9f8f4;
+  border: 2px solid var(--ink-black);
+  border-radius: 6px;
+  box-shadow: 5px 5px 0 var(--ink-black);
+  overflow: hidden;
+}
+
+.palette-preview__bar {
+  height: 28px;
+  border-bottom: 2px solid var(--ink-black);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  padding-left: 10px;
+  color: #000;
+}
+
+.palette-preview__body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px;
+  flex: 1;
+}
+
+.palette-preview__swatch {
+  width: 44px;
+  height: 44px;
+  border: 2px solid var(--ink-black);
+  border-radius: 4px;
+  box-shadow: 2px 2px 0 var(--ink-black);
+}
+
+.palette-preview__btn {
+  padding: 5px 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  background: #ffe500;
+  border: 2px solid var(--ink-black);
+  border-radius: 3px;
+  box-shadow: 2px 2px 0 var(--ink-black);
+  cursor: pointer;
+}
+
+.palette-preview__badge {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  color: #fff;
+  background: #ff7eb6;
+  border: 1.5px solid var(--ink-black);
+  border-radius: 999px;
+  padding: 2px 6px;
+}
+
 /* ── Phase 1.3: Global CONTROLS.APP zero-overflow fix ───────── */
 
 .tool-controls .os-window__body {
@@ -1853,6 +2123,38 @@
 .tool-controls select,
 .tool-controls textarea {
   max-width: 100%;
+}
+
+/* ── Phase 2: full-bleed lab stages (zero white dead space) ────────────── */
+.tool-stage .os-window__body,
+.shader-stage,
+.dither-stage,
+.kinetic-stage,
+.mockup-stage,
+.texture-stage,
+.pixel-stage,
+.palette-stage {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 460px;
+  position: relative;
+}
+
+.shader-canvas-wrap,
+.dither-canvas-wrap,
+.kinetic-canvas-wrap,
+.mockup-canvas-wrap,
+.texture-canvas-wrap,
+.pixel-canvas-wrap {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 460px;
+  position: relative;
+  overflow: hidden;
 }
 
 @media (max-width: 768px) {

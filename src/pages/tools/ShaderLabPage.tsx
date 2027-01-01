@@ -31,19 +31,48 @@ const SHADERS: Array<{
       uniform float u_time;
       uniform vec4 u_stops[4];
       varying vec2 v_uv;
+
+      // Domain-warped fBM noise for liquid-metal flow.
+      float noise(vec2 p) {
+        return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+      }
+      float fbm(vec2 p) {
+        float v = 0.0;
+        float a = 0.5;
+        mat2 rot = mat2(0.8, -0.6, 0.6, 0.8);
+        for (int i = 0; i < 5; i++) {
+          v += a * noise(p);
+          p = rot * p * 2.0;
+          a *= 0.5;
+        }
+        return v;
+      }
       void main() {
         vec2 p = v_uv * 2.0 - 1.0;
         p.x *= u_resolution.x / u_resolution.y;
-        float a = atan(p.y, p.x);
-        float r = length(p);
+        // Two-layer domain warp: warp the coordinates by lower-frequency noise.
+        vec2 q = vec2(
+          fbm(p + 0.1 * u_time),
+          fbm(p + vec2(1.0, 0.0) + 0.1 * u_time)
+        );
+        vec2 r = vec2(
+          fbm(p + 0.4 * q + 0.2 * u_time),
+          fbm(p + vec2(1.0, 0.0) + 0.4 * q + 0.2 * u_time)
+        );
+        float a = atan(r.y, r.x);
+        float rr = length(r) * 1.4;
         vec3 c = vec3(0);
         for (int i = 0; i < 4; i++) {
           vec3 s = u_stops[i].rgb;
           float w = u_stops[i].a;
-          float band = smoothstep(w - 0.35, w + 0.35, sin(a * 4.0 + u_time * 0.5) * 0.5 + 0.5);
+          float band = smoothstep(w - 0.30, w + 0.30, sin(a * 5.0 + u_time * 0.6) * 0.5 + 0.5);
+          band *= 0.5 + 0.5 * sin(rr * 3.0 + u_time);
           c = mix(c, s, band);
         }
-        c += 0.15 * vec3(sin(u_time + r * 4.0), cos(u_time * 0.7 + r * 3.0), sin(u_time * 0.9 + r * 2.0));
+        // Specular chrome highlight streak.
+        float spec = pow(sin(rr * 8.0 - u_time * 2.0 + a * 3.0), 12.0);
+        c += 0.9 * spec * vec3(1.0);
+        c += 0.12 * vec3(sin(u_time + rr * 4.0), cos(u_time * 0.7 + rr * 3.0), sin(u_time * 0.9 + rr * 2.0));
         gl_FragColor = vec4(c, 1.0);
       }
     `,
@@ -65,13 +94,31 @@ const SHADERS: Array<{
       uniform float u_time;
       uniform vec4 u_stops[4];
       varying vec2 v_uv;
+
+      float noise(vec2 p) {
+        return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+      }
+      float fbm(vec2 p) {
+        float v = 0.0;
+        float a = 0.5;
+        mat2 rot = mat2(0.8, -0.6, 0.6, 0.8);
+        for (int i = 0; i < 5; i++) {
+          v += a * noise(p);
+          p = rot * p * 2.0;
+          a *= 0.5;
+        }
+        return v;
+      }
       void main() {
         vec2 p = v_uv * 2.0 - 1.0;
         p.x *= u_resolution.x / u_resolution.y;
-        float n = sin(p.x * 3.0 + u_time) * cos(p.y * 2.0 - u_time * 0.7) * 0.5 + 0.5;
-        n += sin(p.y * 5.0 + u_time * 1.3) * 0.3;
+        // Aurora curtains: vertical bands warped by slowly drifting noise.
+        float n = fbm(vec2(p.x * 1.2 + u_time * 0.15, p.y * 0.8 + u_time * 0.1));
+        n += fbm(vec2(p.x * 2.4 - u_time * 0.2, p.y * 1.6)) * 0.5;
+        n += sin(p.y * 3.0 + u_time * 0.9) * 0.35;
         vec3 c = mix(u_stops[0].rgb, u_stops[1].rgb, n);
         c = mix(c, u_stops[2].rgb, sin(p.x * 1.5 + p.y * 1.5 + u_time) * 0.5 + 0.5);
+        c = mix(c, u_stops[3].rgb, n * 0.5 + 0.5);
         gl_FragColor = vec4(c, 1.0);
       }
     `,
@@ -93,13 +140,33 @@ const SHADERS: Array<{
       uniform float u_time;
       uniform vec4 u_stops[4];
       varying vec2 v_uv;
+
+      float noise(vec2 p) {
+        return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+      }
+      float fbm(vec2 p) {
+        float v = 0.0;
+        float a = 0.5;
+        mat2 rot = mat2(0.8, -0.6, 0.6, 0.8);
+        for (int i = 0; i < 5; i++) {
+          v += a * noise(p);
+          p = rot * p * 2.0;
+          a *= 0.5;
+        }
+        return v;
+      }
       void main() {
         vec2 p = v_uv * 2.0 - 1.0;
         p.x *= u_resolution.x / u_resolution.y;
         float r = length(p);
-        float n = sin(r * 6.0 - u_time) + cos(p.y * 4.0 + u_time * 0.8);
+        float n = fbm(p * 1.5 + u_time * 0.3);
+        n += sin(r * 6.0 - u_time) + cos(p.y * 4.0 + u_time * 0.8);
         vec3 c = mix(u_stops[0].rgb, u_stops[1].rgb, sin(n * 0.5) * 0.5 + 0.5);
         c = mix(c, u_stops[2].rgb, sin(r * 3.0 + u_time) * 0.5 + 0.5);
+        c = mix(c, u_stops[3].rgb, sin(n * 2.0 + p.x * 2.0) * 0.5 + 0.5);
+        // Vignette-free: a soft center glow keeps the plasma vivid full-bleed.
+        float glow = exp(-r * 1.2);
+        c += glow * vec3(0.35, 0.25, 0.6);
         gl_FragColor = vec4(c, 1.0);
       }
     `,
@@ -132,8 +199,6 @@ export function ShaderLabPage() {
   const timeLocRef = useRef<WebGLUniformLocation | null>(null);
   const stopsLocRef = useRef<WebGLUniformLocation | null>(null);
   const resLocRef = useRef<WebGLUniformLocation | null>(null);
-  const vignetteProgRef = useRef<WebGLProgram | null>(null);
-  const vignetteResLocRef = useRef<WebGLUniformLocation | null>(null);
   const rafRef = useRef(0);
 
   const shader = SHADERS.find((item) => item.id === shaderId) ?? SHADERS[0];
@@ -196,37 +261,6 @@ export function ShaderLabPage() {
       gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
       gl.useProgram(program);
 
-      // Edge-vignette program: darkens the corners so the canvas centre reads
-      // brighter than its edges (helps the framed/centered readout).
-      const vignetteVert = gl.createShader(gl.VERTEX_SHADER)!;
-      gl.shaderSource(vignetteVert, VERT);
-      gl.compileShader(vignetteVert);
-      const vignetteFrag = gl.createShader(gl.FRAGMENT_SHADER)!;
-      gl.shaderSource(
-        vignetteFrag,
-        `precision highp float; uniform vec2 u_resolution; varying vec2 v_uv; void main(){ vec2 p=v_uv*2.0-1.0; p.x*=u_resolution.x/u_resolution.y; float d=length(p); float a=smoothstep(0.45,1.0,d); gl_FragColor=vec4(0.0,0.0,0.0,a); }`,
-      );
-      gl.compileShader(vignetteFrag);
-      const vignetteProg = gl.createProgram()!;
-      gl.attachShader(vignetteProg, vignetteVert);
-      gl.attachShader(vignetteProg, vignetteFrag);
-      gl.linkProgram(vignetteProg);
-      vignetteProgRef.current = vignetteProg;
-      vignetteResLocRef.current = gl.getUniformLocation(vignetteProg, 'u_resolution');
-
-      const drawVignette = () => {
-        gl.useProgram(vignetteProg);
-        gl.uniform2f(vignetteResLocRef.current!, gl.canvas.width, gl.canvas.height);
-        gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer);
-        gl.enableVertexAttribArray(loc);
-        gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-        gl.enable(gl.BLEND);
-        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-        gl.drawArrays(gl.TRIANGLES, 0, 6);
-        gl.disable(gl.BLEND);
-        gl.useProgram(program);
-      };
-
       // Paint the first frame immediately so the canvas is never left blank,
       // even if headless RAF presentation is lazy on the very first frame.
       gl.uniform1f(timeLocRef.current!, 0);
@@ -240,8 +274,6 @@ export function ShaderLabPage() {
       });
       gl.uniform4fv(stopsLocRef.current!, firstStops);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
-      gl.flush();
-      drawVignette();
       gl.flush();
 
       const start = performance.now();
@@ -259,8 +291,6 @@ export function ShaderLabPage() {
         });
         gl.uniform4fv(stopsLocRef.current!, stops);
         gl.drawArrays(gl.TRIANGLES, 0, 6);
-        gl.flush();
-        drawVignette();
         gl.flush();
         rafRef.current = requestAnimationFrame(loop);
       };

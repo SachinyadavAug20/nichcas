@@ -124,6 +124,51 @@ function strokesToSvg(strokes: Stroke[]): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600"><g fill="#000">${paths.map((d) => `<path d="${d}"/>`).join('')}</g></svg>`;
 }
 
+/** Parse an SVG path's move/line commands into a list of (x, y) points. */
+function svgPathToPoints(d: string): Array<{ x: number; y: number }> {
+  const pts: Array<{ x: number; y: number }> = [];
+  const tokens = d.match(/[MLCSQTAZmlcsqtaz][^MLCSQTAZmlcsqtaz]*/g) ?? [];
+  let cx = 0, cy = 0;
+  for (const token of tokens) {
+    const cmd = token[0];
+    const nums = token.slice(1).trim().split(/[\s,]+/).filter(Boolean).map(Number);
+    if (cmd === 'M' || cmd === 'L') {
+      for (let i = 0; i < nums.length; i += 2) {
+        cx = nums[i]; cy = nums[i + 1];
+        pts.push({ x: cx, y: cy });
+      }
+    } else if (cmd === 'C') {
+      for (let i = 0; i < nums.length; i += 6) {
+        cx = nums[i + 4]; cy = nums[i + 5];
+        pts.push({ x: cx, y: cy });
+      }
+    } else if (cmd === 'Q') {
+      for (let i = 0; i < nums.length; i += 4) {
+        cx = nums[i + 2]; cy = nums[i + 3];
+        pts.push({ x: cx, y: cy });
+      }
+    }
+  }
+  return pts;
+}
+
+/** Convert a starter SVG into drawable strokes on the sketchpad. */
+function svgToStrokes(svg: string, brush: number): Stroke[] {
+  const strokes: Stroke[] = [];
+  const pathMatches = svg.match(/<path[^>]*d="([^"]*)"/g);
+  if (!pathMatches) return strokes;
+  let id = 0;
+  for (const match of pathMatches) {
+    const dMatch = match.match(/d="([^"]*)"/);
+    if (!dMatch) continue;
+    const pts = svgPathToPoints(dMatch[1]);
+    if (pts.length < 2) continue;
+    strokes.push({ id: String(++id), points: pts, width: brush });
+  }
+  return strokes;
+}
+
+
 function inflateSvg(svg: string, geometry: { depth: number; bevel: number; puff: number }): THREE.Group {
   const root = new THREE.Group();
   const loader = new SVGLoader();
@@ -300,13 +345,8 @@ export function Doodle3DPage() {
   }, []);
 
   const loadDoodle = useCallback((svgText: string) => {
-    // Parse starter SVG into strokes is lossy; instead render starter as a single filled path stroke.
-    setStrokes([
-      { id: 'starter', points: [{ x: 300, y: 300 }], width: brush },
-    ]);
-    // We cheat: inflate the starter SVG directly via build by storing it.
-    setStrokes((prev) => prev);
-    void svgText;
+    setStrokes(svgToStrokes(svgText, brush));
+    setSceneKey((k) => k + 1);
   }, [brush]);
 
   /* ── Sharing ────────────────────────────────────────────────────── */
@@ -415,24 +455,39 @@ export function Doodle3DPage() {
             <div className="panel-section">
               <h3 className="panel-section__title">
                 <span>SKETCHPAD</span>
-                <small>MOUSE OR FINGER</small>
+                <small>DRAW WITH MOUSE OR FINGER</small>
               </h3>
-              <canvas
-                ref={canvasRef}
-                className="sketchpad"
-                width={padSize}
-                height={padSize}
-                onPointerDown={startDraw}
-                onPointerMove={moveDraw}
-                onPointerUp={endDraw}
-                onPointerLeave={endDraw}
-                onPointerCancel={endDraw}
-                style={{
-                  touchAction: 'none',
-                  cursor: 'crosshair',
-                }}
-              />
+              <div className="sketchpad-wrap">
+                <canvas
+                  ref={canvasRef}
+                  className="sketchpad"
+                  width={padSize}
+                  height={padSize}
+                  onPointerDown={startDraw}
+                  onPointerMove={moveDraw}
+                  onPointerUp={endDraw}
+                  onPointerLeave={endDraw}
+                  onPointerCancel={endDraw}
+                  style={{
+                    touchAction: 'none',
+                    cursor: 'crosshair',
+                  }}
+                />
+                <span className="sketchpad-prompt">DRAW WITH MOUSE OR FINGER</span>
+              </div>
               <div className="chip-row" style={{ marginTop: 8 }}>
+                <span className="brush-label mono">BRUSH</span>
+                {[4, 10, 20].map((b) => (
+                  <button
+                    key={b}
+                    type="button"
+                    className={cn('brush-pill', brush === b && 'is-active')}
+                    aria-pressed={brush === b}
+                    onClick={() => setBrush(b)}
+                  >
+                    {b}px
+                  </button>
+                ))}
                 <button type="button" className="btn btn--ghost" onClick={clearStrokes}>
                   <Trash2 size={14} aria-hidden="true" /> CLEAR
                 </button>
@@ -454,9 +509,8 @@ export function Doodle3DPage() {
                     type="button"
                     className="chip"
                     onClick={() => {
-                      setOverrideSvg(d.svg);
-                      setStrokes([]);
-                      setSceneKey((k) => k + 1);
+                      setOverrideSvg(null);
+                      loadDoodle(d.svg);
                     }}
                   >
                     {d.label}

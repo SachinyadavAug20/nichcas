@@ -16,13 +16,18 @@ import { useResponsiveCanvas } from '../../hooks/useResponsiveCanvas';
 const SAMPLES: Array<{ id: string; name: string; svg: string }> = [
   {
     id: 'nihcas-home',
-    name: 'NIHCAS Home',
-    svg: `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#e6dcfa"/><rect x="40" y="40" width="120" height="32" rx="4" fill="#ffe500" stroke="#000" stroke-width="2"/><rect x="40" y="90" width="320" height="220" fill="#fff" stroke="#000" stroke-width="4"/><circle cx="200" cy="200" r="60" fill="#ff7eb6" stroke="#000" stroke-width="3"/><text x="300" y="160" font-family="monospace" font-size="24" fill="#1a0d2e">NIHCAS</text></svg>`,
+    name: 'NIHCAS Dashboard',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600"><rect width="900" height="600" fill="#e6dcfa"/><rect x="40" y="40" width="220" height="40" rx="4" fill="#ffe500" stroke="#000" stroke-width="3"/><rect x="290" y="40" width="150" height="40" rx="4" fill="#7bf1a8" stroke="#000" stroke-width="3"/><rect x="470" y="40" width="160" height="40" rx="4" fill="#ff7eb6" stroke="#000" stroke-width="3"/><rect x="40" y="110" width="320" height="450" fill="#fff" stroke="#000" stroke-width="4"/><circle cx="200" cy="340" r="110" fill="#ff7eb6" stroke="#000" stroke-width="5"/><text x="560" y="180" font-family="Archivo Black, sans-serif" font-size="40" fill="#1a0d2e">NIHCAS</text><text x="560" y="230" font-family="Space Grotesk, sans-serif" font-size="22" fill="#7b4dff">Make it pop.</text><rect x="560" y="280" width="260" height="120" fill="#b8c0ff" stroke="#000" stroke-width="3"/><rect x="560" y="430" width="260" height="100" fill="#ffe500" stroke="#000" stroke-width="3"/></svg>`,
   },
   {
-    id: 'bolt',
-    name: 'Bolt Mark',
-    svg: `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#1a0d2e"/><path d="M300 80 L220 280 L270 280 L240 400 L360 220 L310 220 Z" fill="#ffe500" stroke="#000" stroke-width="8"/><text x="300" y="360" font-family="monospace" font-size="28" fill="#ffe500" text-anchor="middle">⚡</text></svg>`,
+    id: 'brutalist',
+    name: 'Brutalist Poster',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600"><rect width="900" height="600" fill="#1a0d2e"/><rect x="60" y="60" width="300" height="480" fill="#ffe500" stroke="#000" stroke-width="8"/><rect x="390" y="60" width="450" height="480" fill="#ff7eb6" stroke="#000" stroke-width="8"/><text x="210" y="200" font-family="Archivo Black, sans-serif" font-size="64" fill="#000" text-anchor="middle">NIH</text><text x="210" y="320" font-family="Archivo Black, sans-serif" font-size="64" fill="#000" text-anchor="middle">CAS</text><circle cx="615" cy="200" r="90" fill="#7bf1a8" stroke="#000" stroke-width="6"/><circle cx="615" cy="420" r="90" fill="#7b4dff" stroke="#000" stroke-width="6"/></svg>`,
+  },
+  {
+    id: 'gradient-card',
+    name: 'Gradient Product Card',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff7eb6"/><stop offset="50%" stop-color="#7b4dff"/><stop offset="100%" stop-color="#7bf1a8"/></linearGradient></defs><rect width="900" height="600" fill="#f9f8f4"/><rect x="60" y="120" width="780" height="360" fill="url(#g)" stroke="#000" stroke-width="6"/><rect x="60" y="60" width="200" height="44" rx="4" fill="#1a0d2e"/><rect x="60" y="500" width="260" height="40" rx="4" fill="#ffe500" stroke="#000" stroke-width="3"/><text x="360" y="300" font-family="Archivo Black, sans-serif" font-size="48" fill="#fff" text-anchor="middle">LAUNCH</text><text x="360" y="350" font-family="Space Grotesk, sans-serif" font-size="24" fill="#fff" text-anchor="middle">Something incredible</text></svg>`,
   },
 ];
 
@@ -34,9 +39,10 @@ const FRAMES: Array<{ id: string; label: string }> = [
 ] as const;
 
 const BACKDROPS: Array<{ id: string; label: string; css: string }> = [
-  { id: 'lilac', label: 'Lilac Dot Grid', css: 'radial-gradient(circle, #f4efff 1px, transparent 1.3px) 0 0 / 24px 24px, #e6dcfa' },
-  { id: 'mesh', label: 'Mesh Gradient', css: 'linear-gradient(135deg, #ff7eb6 0%, #7b4dff 50%, #7bf1a8 100%)' },
-  { id: 'solid', label: 'Solid Cream', css: '#f9f8f4' },
+  { id: 'lilac', label: 'Lilac Dot-Grid', css: 'radial-gradient(circle, #f4efff 1px, transparent 1.3px) 0 0 / 24px 24px, #e6dcfa' },
+  { id: 'mesh', label: 'Sunset Mesh', css: 'linear-gradient(135deg, #ff7eb6 0%, #ff8c61 35%, #7b4dff 70%, #1a0d2e 100%)' },
+  { id: 'midnight', label: 'Midnight Violet', css: 'radial-gradient(circle at 50% 50%, #3a2a8c 0%, #1a0d2e 60%, #0b0712 100%)' },
+  { id: 'mint', label: 'Mint Grid', css: 'linear-gradient(90deg, #7bf1a8 1px, transparent 1px) 0 0 / 30px 30px, linear-gradient(#7bf1a8 1px, transparent 1px) 0 0 / 30px 30px, #d9fbe5' },
 ] as const;
 
 export function MockupStagePage() {
@@ -157,12 +163,23 @@ export function MockupStagePage() {
         ctx.strokeRect(0, 0, boxW, boxH);
         // title bar
         ctx.fillStyle = '#7bf1a8';
-        ctx.fillRect(0, 0, boxW, 34);
+        ctx.fillRect(0, 0, boxW, 36);
         ctx.fillStyle = '#000';
         ctx.font = 'bold 14px monospace';
-        ctx.fillText('mockup.app', 12, 23);
+        ctx.fillText('mockup.app', 14, 24);
+        // Traffic lights.
+        const tl = ['#ff5f56', '#ffbd2e', '#27c93f'];
+        tl.forEach((c, i) => {
+          ctx.fillStyle = c;
+          ctx.beginPath();
+          ctx.arc(16 + i * 22, 18, 7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#000';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        });
         ctx.lineWidth = 2;
-        ctx.strokeRect(0, 34, boxW, boxH - 34);
+        ctx.strokeRect(0, 36, boxW, boxH - 36);
       } else if (frameId === 'browser') {
         ctx.fillStyle = '#f4efff';
         ctx.fillRect(0, 0, boxW, boxH);
@@ -170,10 +187,21 @@ export function MockupStagePage() {
         ctx.lineWidth = 3;
         ctx.strokeRect(0, 0, boxW, boxH);
         ctx.fillStyle = '#7b4dff';
-        ctx.fillRect(0, 0, boxW, 36);
+        ctx.fillRect(0, 0, boxW, 38);
         ctx.fillStyle = '#000';
         ctx.font = 'bold 13px monospace';
-        ctx.fillText('nihcas.app', 12, 24);
+        ctx.fillText('nihcas.app', 14, 25);
+        // URL pill.
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.roundRect(60, 10, 220, 20, 10);
+        ctx.fill();
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = '#666';
+        ctx.font = '11px monospace';
+        ctx.fillText('nihcas.app/mockup', 70, 26);
       } else if (frameId === 'phone') {
         const bezel = 42;
         ctx.fillStyle = '#1a1a1a';
@@ -196,8 +224,20 @@ export function MockupStagePage() {
         ctx.strokeRect(0, 0, boxW, boxH);
       }
 
-      // Content image — occupy most of the frame.
-      ctx.drawImage(source, 34, 34 + (frameId === 'window' ? 0 : 0), boxW - 68, boxH - 68);
+      // Content image — occupy most of the frame below the title bar.
+      const titleH = frameId === 'window' || frameId === 'browser' ? 36 : 0;
+      ctx.drawImage(source, 34, 34 + titleH, boxW - 68, boxH - 68 - titleH);
+
+      // Glossy reflection sheen on the isometric tilt card.
+      if (frameId === 'tilt') {
+        const sheen = ctx.createLinearGradient(0, 0, boxW, boxH * 0.6);
+        sheen.addColorStop(0, 'rgba(255,255,255,0.55)');
+        sheen.addColorStop(0.35, 'rgba(255,255,255,0)');
+        sheen.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = sheen;
+        ctx.fillRect(0, 0, boxW, boxH * 0.5);
+      }
+
       ctx.restore();
       forceUpdate(f => f + 1);
     },

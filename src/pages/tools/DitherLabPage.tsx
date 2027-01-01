@@ -340,7 +340,7 @@ export function DitherLabPage() {
   const { containerRef, canvasRef: responsiveCanvasRef, width, height, dpr } = useResponsiveCanvas(
     (w, h, d) => {
       const canvas = responsiveCanvasRef.current;
-      if (!canvas || !imgRef.current) return;
+      if (!canvas) return;
       const ctx = canvas.getContext('2d')!;
       ctx.setTransform(d, 0, 0, d, 0, 0);
       drawFrame(ctx, w / d, h / d);
@@ -366,7 +366,7 @@ export function DitherLabPage() {
       const drawW = Math.max(1, Math.floor(cssW * dpr));
       const drawH = Math.max(1, Math.floor(cssH * dpr));
 
-      let source: HTMLImageElement | CanvasRenderingContext2D | null = null;
+      let source: HTMLImageElement | HTMLCanvasElement | null = null;
       let sw = 0, sh = 0;
 
       if (imgRef.current) {
@@ -382,7 +382,7 @@ export function DitherLabPage() {
         sctx.fillStyle = '#ffffff';
         sctx.fillRect(0, 0, drawW, drawH);
         sample.draw(sctx, drawW, drawH);
-        source = sctx;
+        source = sampleCanvas;
         sw = drawW;
         sh = drawH;
       }
@@ -395,7 +395,7 @@ export function DitherLabPage() {
       const dx = (cssW - dw) / 2;
       const dy = (cssH - dh) / 2;
 
-      ctx.drawImage(source as CanvasImageSource, dx, dy, dw, dh);
+      ctx.drawImage(source!, dx, dy, dw, dh);
 
       const imageData = ctx.getImageData(0, 0, cssW, cssH);
       applyDither(imageData, mode, pixelSize, contrast, threshold, colors);
@@ -408,9 +408,9 @@ export function DitherLabPage() {
     const canvas = responsiveCanvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d')!;
-    const d = dpr;
+    const d = window.devicePixelRatio || 1;
     ctx.setTransform(d, 0, 0, d, 0, 0);
-    drawFrame(ctx, width / d, height / d);
+    drawFrame(ctx, canvas.clientWidth, canvas.clientHeight);
   }, [mode, pixelSize, contrast, threshold, colors, sample, width, height, dpr, responsiveCanvasRef, drawFrame]);
 
   const handleDrop = useCallback((file: File) => {

@@ -11,7 +11,6 @@ import { DEFAULT_CAMERA } from '../lib/studioTypes';
 import type { NihcasScene } from '../lib/three/NihcasScene';
 import { cn } from '../lib/utils';
 import { playSfx } from '../lib/soundFx';
-import { HomeRest } from './HomeRest';
 
 const Svg3DViewportLazy = lazy(() => import('../components/three/Svg3DViewport').then((m) => ({ default: m.Svg3DViewport })));
 const HomeRestLazy = lazy(() => import('./HomeRest').then((m) => ({ default: m.HomeRest })));

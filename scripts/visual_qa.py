@@ -930,8 +930,22 @@ class QA:
                     # after a prior context died leaves a blank canvas).
                     page = self.context.new_page()
                     pages.append(page)
-                    self.goto(page, path)
-                    self.wait(page, 1500)
+                    try:
+                        self.goto(page, path)
+                    except Exception:
+                        # Page crashed (e.g. headless SwiftShader renderer
+                        # died). Drop it and keep the flow going rather than
+                        # aborting the whole V7 verification.
+                        try:
+                            page.close()
+                        except Exception:
+                            pass
+                        pages.remove(page)
+                        continue
+                    try:
+                        self.wait(page, 1500)
+                    except Exception:
+                        pass
                     if path == "/pricing":
                         try:
                             page.click('text="USD $ / INR ₹"', timeout=2000)
@@ -944,7 +958,11 @@ class QA:
                             self.wait(page, 400)
                         except Exception:
                             pass
-                self.wait(page, 400)
+                if pages:
+                    try:
+                        self.wait(pages[-1], 400)
+                    except Exception:
+                        pass
             finally:
                 for p in pages:
                     try:

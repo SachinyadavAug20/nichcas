@@ -2536,12 +2536,14 @@ button.win-ctrl:active {
 
 .seg {
   display: inline-flex;
+  flex-wrap: wrap;
   padding: 2px;
   gap: 2px;
   background: #e7e1f2;
   border: 2px solid var(--ink-black);
   border-radius: 4px;
   max-width: 100%;
+  min-width: 0;
 }
 
 .seg--block {
@@ -2550,7 +2552,7 @@ button.win-ctrl:active {
 }
 
 .seg__btn {
-  flex: 1;
+  flex: 1 0 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;

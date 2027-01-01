@@ -1,0 +1,21 @@
+{
+  "name": "NIHCAS — Turn any SVG into 3D",
+  "short_name": "NIHCAS",
+  "description": "Turn any SVG into clean, extrudable 3D. Chrome it, light it, and export .GLB, 4K PNG, or 60fps MP4 — all in your browser, on your GPU.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#E6DCFA",
+  "theme_color": "#E6DCFA",
+  "orientation": "any",
+  "scope": "/",
+  "lang": "en",
+  "dir": "ltr",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

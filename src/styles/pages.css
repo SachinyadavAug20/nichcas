@@ -8139,3 +8139,216 @@
     gap: 6px;
   }
 }
+
+/* ── Stage Share Bar (Phase 3.1) ────────────────────────────── */
+
+.stage-share-bar {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 10px 12px 8px;
+  background: #f0ece2;
+  border-top: 2px solid var(--ink-black);
+  scrollbar-width: none;
+}
+
+.stage-share-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.stage-share-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+  padding: 7px 12px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-black);
+  background: var(--window-cream);
+  border: 2px solid var(--ink-black);
+  border-radius: 4px;
+  box-shadow: 2px 2px 0 var(--ink-black);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 80ms ease, background 80ms ease, box-shadow 80ms ease;
+}
+
+.stage-share-btn:hover {
+  background: var(--cta-yellow);
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--ink-black);
+}
+
+.stage-share-btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: 0 0 0 var(--ink-black);
+}
+
+.stage-share-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: grayscale(0.6);
+}
+
+.stage-share-btn.is-copied {
+  background: var(--mint-bar);
+  border-color: var(--ink-black);
+  box-shadow: 2px 2px 0 var(--ink-black);
+}
+
+.stage-share-btn--copy { background: var(--cta-yellow); }
+.stage-share-btn--x { background: #ffd6e9; }
+.stage-share-btn--ghost { background: var(--window-cream); }
+
+/* Share popover (compact OS 9 style). */
+.stage-share-popover {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(19, 9, 36, 0.55);
+  backdrop-filter: blur(4px);
+}
+
+.stage-share-popover__body {
+  width: min(100%, 460px);
+  max-height: min(80dvh, 520px);
+  display: flex;
+  flex-direction: column;
+  background: var(--window-cream);
+  border: 2px solid var(--ink-black);
+  border-radius: 6px;
+  box-shadow: 8px 8px 0 var(--ink-black);
+  overflow: hidden;
+  animation: modal-pop 220ms var(--ease-spring) both;
+}
+
+.stage-share-popover__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  background: #7bf1a8;
+  border-bottom: 2px solid var(--ink-black);
+}
+
+.stage-share-popover__title {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-black);
+}
+
+.stage-share-popover__close {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  background: transparent;
+  border: 1.5px solid var(--ink-black);
+  border-radius: 3px;
+  cursor: pointer;
+  color: var(--ink-black);
+}
+
+.stage-share-popover__hint {
+  padding: 10px 14px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  border-bottom: 1.5px solid var(--hairline);
+}
+
+.stage-share-popover__link {
+  display: flex;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1.5px solid var(--hairline);
+}
+
+.stage-share-popover__input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  border: 1.5px solid var(--ink-black);
+  border-radius: 3px;
+  background: #fffef9;
+}
+
+.stage-share-popover__actions {
+  display: flex;
+  gap: 8px;
+  padding: 12px 14px;
+}
+
+.stage-share-popover__actions .stage-share-btn {
+  flex: 1;
+}
+
+/* Ensure share bar fits inside stage windows without overflow. */
+.stage-wrap {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* ── Global Drop Overlay (Phase 3.2) ────────────────────────── */
+
+.global-drop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  background: rgba(26, 13, 46, 0.7);
+  backdrop-filter: blur(8px) saturate(120%);
+}
+
+.global-drop-overlay__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 32px 40px;
+  background: var(--window-cream);
+  border: 4px solid var(--ink-black);
+  border-radius: 8px;
+  box-shadow: 10px 10px 0 var(--ink-black);
+  text-align: center;
+  animation: modal-pop 220ms var(--ease-spring) both;
+}
+
+.global-drop-overlay__card svg {
+  color: var(--ink-black);
+  filter: drop-shadow(2px 2px 0 var(--ink-black));
+}
+
+.global-drop-overlay__title {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: var(--ink-black);
+  margin: 0;
+}
+
+.global-drop-overlay__copy {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--ink-soft);
+  margin: 0;
+}

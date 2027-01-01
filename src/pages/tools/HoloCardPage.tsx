@@ -8,6 +8,8 @@ import { Pill } from '../../components/ui/Pill';
 import { Sticker } from '../../components/ui/Sticker';
 import { RangeField, Segmented, Toggle, FieldShell } from '../../components/ui/Field';
 import { SharedStage } from '../../engine/sharedStage';
+import { StageShareBar } from '../../components/chrome/StageShareBar';
+import { GlobalDropOverlay } from '../../components/chrome/GlobalDropOverlay';
 import { ViralControls } from '../../components/share/ViralControls';
 import { usePageTitle } from '../../lib/hooks';
 import { cn, downloadBlob } from '../../lib/utils';
@@ -413,6 +415,18 @@ export function HoloCardPage() {
                 initialRotation={[0.12, -0.26, 0]}
                 onReady={handleReady}
               />
+              <StageShareBar
+                api={apiRef.current}
+                baseName={base}
+                guide={guide}
+                onSetGuide={(value) => setGuide(value as any)}
+                peahenBadge={peahenBadge}
+                onSetPeahenBadge={setPeahenBadge}
+                canExport={true}
+                onExport={handleExport}
+                remixState={remixState}
+                onSurpriseMe={onSurpriseMe}
+              />
             </div>
           </OSWindow>
 
@@ -559,6 +573,7 @@ export function HoloCardPage() {
             </button>
           </div>
         )}
+        <GlobalDropOverlay onDrop={handleImport} />
       </Container>
     </PageShell>
   );

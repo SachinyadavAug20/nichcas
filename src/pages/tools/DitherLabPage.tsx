@@ -343,7 +343,7 @@ export function DitherLabPage() {
       if (!canvas) return;
       const ctx = canvas.getContext('2d')!;
       ctx.setTransform(d, 0, 0, d, 0, 0);
-      drawFrame(ctx, w / d, h / d);
+      drawFrame(ctx, canvas.clientWidth, canvas.clientHeight);
     },
   );
 
@@ -353,28 +353,32 @@ export function DitherLabPage() {
     (ctx: CanvasRenderingContext2D, cssW: number, cssH: number) => {
       const canvas = activeCanvasRef;
       if (!canvas) return;
+      // Always render at the canvas element's actual CSS size so the stage is
+      // fully covered even if the caller passes stale/zero dimensions.
+      const w = Math.max(1, Math.floor(canvas.clientWidth));
+      const h = Math.max(1, Math.floor(canvas.clientHeight));
       // Checkerboard mat behind the artwork.
       ctx.fillStyle = '#1a0d2e';
-      ctx.fillRect(0, 0, cssW, cssH);
+      ctx.fillRect(0, 0, w, h);
       ctx.strokeStyle = '#7bf1a8';
       ctx.lineWidth = 1;
       ctx.setLineDash([10, 10]);
-      ctx.strokeRect(0.5, 0.5, cssW - 1, cssH - 1);
+      ctx.strokeRect(0.5, 0.5, w - 1, h - 1);
       ctx.setLineDash([]);
 
       const dpr = window.devicePixelRatio || 1;
-      const drawW = Math.max(1, Math.floor(cssW * dpr));
-      const drawH = Math.max(1, Math.floor(cssH * dpr));
+      const drawW = Math.max(1, Math.floor(w * dpr));
+      const drawH = Math.max(1, Math.floor(h * dpr));
 
       let source: HTMLImageElement | HTMLCanvasElement | null = null;
       let sw = 0, sh = 0;
 
       if (imgRef.current) {
         source = imgRef.current;
-        sw = imgRef.current.naturalWidth || cssW;
-        sh = imgRef.current.naturalHeight || cssH;
+        sw = imgRef.current.naturalWidth || drawW;
+        sh = imgRef.current.naturalHeight || drawH;
       } else {
-        // Offscreen sample canvas.
+        // Offscreen sample canvas drawn at buffer resolution.
         const sampleCanvas = document.createElement('canvas');
         sampleCanvas.width = drawW;
         sampleCanvas.height = drawH;
@@ -389,15 +393,15 @@ export function DitherLabPage() {
 
       // Centered object-contain math: occupy 82%–92% of stage.
       const fit = 0.88;
-      const scale = Math.min((cssW * fit) / sw, (cssH * fit) / sh);
+      const scale = Math.min((w * fit) / sw, (h * fit) / sh);
       const dw = sw * scale;
       const dh = sh * scale;
-      const dx = (cssW - dw) / 2;
-      const dy = (cssH - dh) / 2;
+      const dx = (w - dw) / 2;
+      const dy = (h - dh) / 2;
 
       ctx.drawImage(source!, dx, dy, dw, dh);
 
-      const imageData = ctx.getImageData(0, 0, cssW, cssH);
+      const imageData = ctx.getImageData(0, 0, w, h);
       applyDither(imageData, mode, pixelSize, contrast, threshold, colors);
       ctx.putImageData(imageData, 0, 0);
     },

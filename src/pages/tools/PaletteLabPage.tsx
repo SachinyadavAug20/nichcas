@@ -5,8 +5,9 @@ import { PageShell, Container } from '../../components/chrome/PageShell';
 import { OSWindow } from '../../components/ui/OSWindow';
 import { Segmented } from '../../components/ui/Field';
 import { usePageTitle } from '../../lib/hooks';
-import { cn } from '../../lib/utils';
-import { downloadBlob } from '../../lib/utils';
+import { cn, downloadBlob } from '../../lib/utils';
+import { toast } from '../../store/useToast';
+import { StageShareBar } from '../../components/chrome/StageShareBar';
 
 /* ─────────────────────────────────────────────────────────────
    Tool 08 — Brutalist Palette & Token Studio (OKLCH + WCAG)
@@ -106,6 +107,8 @@ export function PaletteLabPage() {
   const [custom, setCustom] = useState<Record<string, string>>({});
   const previewRef = useRef<HTMLDivElement>(null);
 
+  const baseName = useMemo(() => 'palette-lab', []);
+
   const theme = useMemo(() => THEMES.find((item) => item.id === themeId) ?? THEMES[0], [themeId]);
 
   const colors = useMemo(() => {
@@ -166,9 +169,9 @@ export function PaletteLabPage() {
     return { r: parseInt(m[0], 16), g: parseInt(m[1], 16), b: parseInt(m[2], 16) };
   };
 
-  const downloadPaletteCard = useCallback(() => {
+  const renderPaletteCard = useCallback(() => {
     const preview = previewRef.current;
-    if (!preview) return;
+    if (!preview) return null;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const rect = preview.getBoundingClientRect();
     const w = Math.max(1, Math.floor(rect.width * dpr));
@@ -179,10 +182,33 @@ export function PaletteLabPage() {
     const ctx = canvas.getContext('2d')!;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawPaletteCard(ctx, rect.width, rect.height, colors);
+    return canvas;
+  }, [colors]);
+
+  const exportPng = useCallback(() => {
+    const canvas = renderPaletteCard();
+    if (!canvas) return;
     canvas.toBlob((b) => {
       if (b) downloadBlob(b, `nihcas-palette-${themeId}.png`);
     }, 'image/png');
-  }, [colors, themeId]);
+  }, [renderPaletteCard, themeId]);
+
+  const copyPng = useCallback(() => {
+    const canvas = renderPaletteCard();
+    if (!canvas) return;
+    canvas.toBlob(async (b) => {
+      if (!b) return;
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]);
+      } catch {
+        // best effort
+      }
+    }, 'image/png');
+  }, [renderPaletteCard]);
+
+  const downloadPaletteCard = useCallback(() => {
+    exportPng();
+  }, [exportPng]);
 
   const drawPaletteCard = (ctx: CanvasRenderingContext2D, w: number, h: number, cols: typeof colors) => {
     const primary = cols.find((c) => c.role === 'PRIMARY')?.hex ?? '#7bf1a8';
@@ -314,6 +340,14 @@ export function PaletteLabPage() {
                   </div>
                 </div>
               </div>
+              <StageShareBar
+                api={null}
+                baseName={baseName}
+                onCopyImage={copyPng}
+                onExportPng={exportPng}
+                onSurpriseMe={() => toast('Look remixed — enjoy!', 'success')}
+                canExport={true}
+              />
             </div>
           </OSWindow>
 

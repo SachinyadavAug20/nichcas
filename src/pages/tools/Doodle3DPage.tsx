@@ -12,6 +12,7 @@ import { Sticker } from '../../components/ui/Sticker';
 import { RangeField, Segmented, Toggle } from '../../components/ui/Field';
 import { SharedStage, STAGE_MATERIALS } from '../../engine/sharedStage';
 import { ViralControls } from '../../components/share/ViralControls';
+import { StageShareBar } from '../../components/chrome/StageShareBar';
 import { usePageTitle } from '../../lib/hooks';
 import { cn, downloadBlob } from '../../lib/utils';
 import { decodeRemix, remixUrl, type RemixState } from '../../lib/shareRemix';
@@ -447,6 +448,18 @@ export function Doodle3DPage() {
                 guide={guide}
                 baseName={base}
                 onReady={handleReady}
+              />
+              <StageShareBar
+                api={apiRef.current}
+                baseName={base}
+                guide={guide}
+                onSetGuide={(value) => setGuide(value as any)}
+                peahenBadge={peahenBadge}
+                onSetPeahenBadge={setPeahenBadge}
+                canExport={true}
+                onExport={handleExport}
+                remixState={remixState}
+                onSurpriseMe={onSurpriseMe}
               />
             </div>
           </OSWindow>

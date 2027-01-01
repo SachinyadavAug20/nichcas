@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Copy, Download, Palette, Wand } from 'lucide-react';
 import { PageShell, Container } from '../../components/chrome/PageShell';
 import { OSWindow } from '../../components/ui/OSWindow';
 import { Pill } from '../../components/ui/Pill';
 import { Segmented } from '../../components/ui/Field';
+import { StageShareBar } from '../../components/chrome/StageShareBar';
 import { usePageTitle } from '../../lib/hooks';
 import { cn, downloadBlob } from '../../lib/utils';
 import { useResponsiveCanvas } from '../../hooks/useResponsiveCanvas';
+import { toast } from '../../store/useToast';
 
 /* ─────────────────────────────────────────────────────────────
    Tool 02 — Shader Gradient Lab (real WebGL2 fragment shaders)
@@ -203,6 +205,8 @@ export function ShaderLabPage() {
 
   const shader = SHADERS.find((item) => item.id === shaderId) ?? SHADERS[0];
 
+  const baseName = useMemo(() => `nihcas-shader-${shaderId}`, [shaderId]);
+
   // Responsive full-bleed canvas.
   const { containerRef, canvasRef: responsiveCanvasRef, width, height, dpr } = useResponsiveCanvas(
     (w, h, d) => {
@@ -324,6 +328,19 @@ export function ShaderLabPage() {
     }, 'image/png');
   };
 
+  const copyPng = async () => {
+    const canvas = responsiveCanvasRef.current;
+    if (!canvas) return false;
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) return false;
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   return (
     <PageShell className="page--tool">
       <Container>
@@ -343,11 +360,21 @@ export function ShaderLabPage() {
 
         <div className="tool-playground">
           <OSWindow title="shader-lab.viewport" titleMeta="WEBGL2 · FRAGMENT" tone={shader.tone} className="tool-stage" noPadding>
-            <div className="shader-stage">
-              <div ref={containerRef} className="shader-canvas-wrap">
-                <canvas ref={responsiveCanvasRef} className="shader-canvas" aria-label={`${shader.name} shader preview`} />
+            <div className="stage-wrap">
+              <div className="shader-stage">
+                <div ref={containerRef} className="shader-canvas-wrap">
+                  <canvas ref={responsiveCanvasRef} className="shader-canvas" aria-label={`${shader.name} shader preview`} />
+                </div>
+                {playing && <span className="shader-stage__tag mono">{shader.name.toUpperCase()} · LIVE WEBGL2</span>}
               </div>
-              {playing && <span className="shader-stage__tag mono">{shader.name.toUpperCase()} · LIVE WEBGL2</span>}
+              <StageShareBar
+                api={null}
+                baseName={baseName}
+                onCopyImage={copyPng}
+                onExportPng={exportPng}
+                onSurpriseMe={() => toast('Look remixed — enjoy!', 'success')}
+                canExport={true}
+              />
             </div>
           </OSWindow>
 

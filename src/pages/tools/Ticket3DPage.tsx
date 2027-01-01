@@ -7,12 +7,14 @@ import { OSWindow } from '../../components/ui/OSWindow';
 import { Sticker } from '../../components/ui/Sticker';
 import { RangeField, Segmented, Toggle, FieldShell } from '../../components/ui/Field';
 import { SharedStage } from '../../engine/sharedStage';
+import { StageShareBar } from '../../components/chrome/StageShareBar';
 import { buildTicket, type TicketArt } from '../../engine/ticketBuilder';
 import { ViralControls } from '../../components/share/ViralControls';
 import { usePageTitle } from '../../lib/hooks';
 import { cn, downloadBlob } from '../../lib/utils';
 import { decodeRemix, remixUrl, type RemixState } from '../../lib/shareRemix';
 import { toast } from '../../store/useToast';
+import { GlobalDropOverlay } from '../../components/chrome/GlobalDropOverlay';
 import type { LightingSettings, MotionSettings, MaterialTuning } from '../../lib/studioTypes';
 
 /* ─────────────────────────────────────────────────────────────
@@ -66,6 +68,16 @@ export function Ticket3DPage() {
   const [simpleMode, setSimpleMode] = useState<'simple' | 'pro'>('simple');
   const [guide, setGuide] = useState<'1:1' | '9:16' | '16:9' | '4:5' | 'none'>('1:1');
   const [sceneKey, setSceneKey] = useState(0);
+  const [droppedImage, setDroppedImage] = useState<string | null>(null);
+
+  const handleImportImage = useCallback((file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      setDroppedImage(reader.result as string);
+      setSceneKey((k) => k + 1);
+    };
+    reader.readAsDataURL(file);
+  }, [setSceneKey]);
 
   // Receipt items (editable name + price).
   const defaultItems = remix?.params?.items ? (() => {
@@ -124,6 +136,15 @@ export function Ticket3DPage() {
   }, []);
 
   /* ── Exports ────────────────────────────────────────────────────── */
+  const handleImportImage = useCallback((file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      setDroppedImage(reader.result as string);
+      setSceneKey((k) => k + 1);
+    };
+    reader.readAsDataURL(file);
+  }, []);
+
   const handleExport = useCallback(
     async (format: 'PNG' | 'MP4' | 'GLB') => {
       const api = apiRef.current;
@@ -221,6 +242,18 @@ export function Ticket3DPage() {
                 spinMode="pendulum"
                 initialRotation={[0.12, -0.26, 0]}
                 onReady={handleReady}
+              />
+              <StageShareBar
+                api={apiRef.current}
+                baseName={base}
+                guide={guide}
+                onSetGuide={(value) => setGuide(value as any)}
+                peahenBadge={peahenBadge}
+                onSetPeahenBadge={setPeahenBadge}
+                canExport={true}
+                onExport={handleExport}
+                remixState={remixState}
+                onSurpriseMe={onSurpriseMe}
               />
             </div>
           </OSWindow>
@@ -372,6 +405,7 @@ export function Ticket3DPage() {
             </button>
           </div>
         )}
+        <GlobalDropOverlay onDrop={handleImportImage} />
       </Container>
     </PageShell>
   );

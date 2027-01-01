@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Copy, Film, Image as ImageIcon, Palette, Type } from 'lucide-react';
 import { PageShell, Container } from '../../components/chrome/PageShell';
@@ -8,6 +8,8 @@ import { Segmented } from '../../components/ui/Field';
 import { usePageTitle } from '../../lib/hooks';
 import { cn, downloadBlob } from '../../lib/utils';
 import { useResponsiveCanvas } from '../../hooks/useResponsiveCanvas';
+import { toast } from '../../store/useToast';
+import { StageShareBar } from '../../components/chrome/StageShareBar';
 
 /* ─────────────────────────────────────────────────────────────
    Tool 05 — Kinetic Type & Motion Reel (Canvas2D)
@@ -54,6 +56,21 @@ export function KineticTypePage() {
   );
 
   const activeCanvasRef = responsiveCanvasRef.current ?? canvasRef.current;
+
+  const baseName = useMemo(() => 'kinetic-type', []);
+
+  const copyPng = () => {
+    const canvas = responsiveCanvasRef.current;
+    if (!canvas) return;
+    canvas.toBlob(async (b) => {
+      if (!b) return;
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]);
+      } catch {
+        // best effort
+      }
+    }, 'image/png');
+  };
 
   const draw = useCallback(
     (ctx: CanvasRenderingContext2D, cssW: number, cssH: number) => {
@@ -178,6 +195,14 @@ export function KineticTypePage() {
               <div ref={containerRef} className="kinetic-canvas-wrap">
                 <canvas ref={responsiveCanvasRef} className="kinetic-canvas" aria-label="Kinetic type preview" />
               </div>
+              <StageShareBar
+                api={null}
+                baseName={baseName}
+                onCopyImage={copyPng}
+                onExportPng={exportPng}
+                onSurpriseMe={() => toast('Look remixed — enjoy!', 'success')}
+                canExport={true}
+              />
             </div>
           </OSWindow>
 

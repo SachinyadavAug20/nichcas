@@ -9,6 +9,7 @@ import { RangeField, Segmented, Toggle, FieldShell } from '../../components/ui/F
 import { SharedStage } from '../../engine/sharedStage';
 import { buildQrSculpture, PRESETS } from '../../engine/qrBuilder';
 import { ViralControls } from '../../components/share/ViralControls';
+import { StageShareBar } from '../../components/chrome/StageShareBar';
 import { usePageTitle } from '../../lib/hooks';
 import { cn, downloadBlob } from '../../lib/utils';
 import { decodeRemix, remixUrl, type RemixState } from '../../lib/shareRemix';
@@ -174,6 +175,18 @@ export function Qr3DPage() {
                 spinMode="pendulum"
                 initialRotation={[0.12, -0.26, 0]}
                 onReady={handleReady}
+              />
+              <StageShareBar
+                api={apiRef.current}
+                baseName={base}
+                guide={guide}
+                onSetGuide={(value) => setGuide(value as any)}
+                peahenBadge={peahenBadge}
+                onSetPeahenBadge={setPeahenBadge}
+                canExport={true}
+                onExport={handleExport}
+                remixState={remixState}
+                onSurpriseMe={onSurpriseMe}
               />
             </div>
           </OSWindow>

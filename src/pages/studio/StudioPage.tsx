@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { PeahenMark } from '../../components/brand/PeahenMark';
 import { Svg3DViewport } from '../../components/three/Svg3DViewport';
+import { GlobalDropOverlay } from '../../components/chrome/GlobalDropOverlay';
 import {
   CameraPanel,
   LayersPanel,
@@ -923,6 +924,8 @@ export default function StudioPage() {
           Exporting {job.fileName}: {Math.round(job.progress * 100)} percent
         </span>
       )}
+        <GlobalDropOverlay onDrop={handleImportFile} />
+      </div>
     </div>
   );
 }

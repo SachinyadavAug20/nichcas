@@ -8,9 +8,11 @@ import { Pill } from '../../components/ui/Pill';
 import { Sticker } from '../../components/ui/Sticker';
 import { RangeField, Segmented, Toggle, FieldShell } from '../../components/ui/Field';
 import { SharedStage } from '../../engine/sharedStage';
+import { GlobalDropOverlay } from '../../components/chrome/GlobalDropOverlay';
 import { usePageTitle } from '../../lib/hooks';
 import { cn, downloadBlob } from '../../lib/utils';
 import { copyRemixLink, pushRemixLink, encodeRemix, decodeRemix, type RemixState } from '../../lib/shareRemix';
+import { StageShareBar } from '../../components/chrome/StageShareBar';
 import { toast } from '../../store/useToast';
 import type { LightingSettings, MotionSettings, MaterialTuning } from '../../lib/studioTypes';
 
@@ -174,13 +176,14 @@ export function Vinyl3DPage() {
   const [coverId, setCoverId] = useState(remix?.preset ?? DEFAULTS.cover);
   const [photo, setPhoto] = useState<string | null>(null);
   const [peahenBadge, setPeahenBadge] = useState(false);
+  const [guide, setGuide] = useState<'1:1' | '9:16' | '16:9' | '4:5' | 'none'>('1:1');
   const [sceneKey, setSceneKey] = useState(0);
 
   const cover = useMemo(() => COVERS.find((c) => c.id === coverId) ?? COVERS[0], [coverId]);
   const tuning = useMemo<MaterialTuning>(() => ({ roughness: 0.14, metalness: 1, clearcoat: 0.6, iridescence: 0.2 }), []);
   const lighting = useMemo<LightingSettings>(() => defaultLighting(), []);
   const motion = useMemo<MotionSettings>(() => ({ type: mode === 'vinyl' ? 'spin' : 'bob', duration: 5, playing: true }), [mode]);
-  const camera = { lens: 46, projection: 'perspective' as const, preset: 'hero' as const, guide: '1:1' as const };
+  const camera = { lens: 46, projection: 'perspective' as const, preset: 'hero' as const, guide: guide as any };
   const base = useMemo(() => `vinyl-${mode}`, [mode]);
 
   const apiRef = useRef<any>(null);
@@ -306,6 +309,13 @@ export function Vinyl3DPage() {
     params: { track, mode },
   };
 
+  const onSurpriseMe = useCallback(() => {
+    const random = COVERS[Math.floor(Math.random() * COVERS.length)];
+    setCoverId(random.id);
+    setPhoto(null);
+    setSceneKey((k) => k + 1);
+  }, []);
+
   const handleCopyLink = useCallback(async () => {
     const ok = await copyRemixLink(remixState);
     toast(ok ? 'Remix link copied.' : 'Clipboard blocked — copy from the address bar.', ok ? 'success' : 'error');
@@ -408,6 +418,18 @@ export function Vinyl3DPage() {
                 spinMode="pendulum"
                 initialRotation={[0.12, -0.26, 0]}
                 onReady={handleReady}
+              />
+              <StageShareBar
+                api={apiRef.current}
+                baseName={base}
+                guide={guide}
+                onSetGuide={(value) => setGuide(value as any)}
+                peahenBadge={peahenBadge}
+                onSetPeahenBadge={setPeahenBadge}
+                canExport={true}
+                onExport={handleExport}
+                remixState={remixState}
+                onSurpriseMe={onSurpriseMe}
               />
             </div>
           </OSWindow>
@@ -548,6 +570,7 @@ export function Vinyl3DPage() {
             </button>
           </div>
         )}
+        <GlobalDropOverlay onDrop={handleImportPhoto} />
       </Container>
     </PageShell>
   );

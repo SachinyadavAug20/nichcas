@@ -1,13 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Copy, Download, Image as ImageIcon, Palette, Wand } from 'lucide-react';
 import { PageShell, Container } from '../../components/chrome/PageShell';
 import { OSWindow } from '../../components/ui/OSWindow';
 import { Pill } from '../../components/ui/Pill';
 import { Segmented } from '../../components/ui/Field';
+import { GlobalDropOverlay } from '../../components/chrome/GlobalDropOverlay';
 import { usePageTitle } from '../../lib/hooks';
 import { cn, downloadBlob } from '../../lib/utils';
 import { useResponsiveCanvas } from '../../hooks/useResponsiveCanvas';
+import { toast } from '../../store/useToast';
+import { StageShareBar } from '../../components/chrome/StageShareBar';
 
 /* ─────────────────────────────────────────────────────────────
    Tool 03 — Dither & Halftone Lab (real Canvas2D dithering)
@@ -363,6 +366,8 @@ export function DitherLabPage() {
 
   const activeCanvasRef = responsiveCanvasRef.current ?? canvasRef.current;
 
+  const baseName = useMemo(() => 'dither-lab', []);
+
   const drawFrame = useCallback(
     (ctx: CanvasRenderingContext2D, cssW: number, cssH: number) => {
       const canvas = activeCanvasRef;
@@ -524,6 +529,14 @@ export function DitherLabPage() {
               <div ref={containerRef} className="dither-canvas-wrap">
                 <canvas ref={responsiveCanvasRef} className="dither-canvas" aria-label="Dithered preview" />
               </div>
+              <StageShareBar
+                api={null}
+                baseName={baseName}
+                onCopyImage={copyPng}
+                onExportPng={exportPng}
+                onSurpriseMe={() => toast('Look remixed — enjoy!', 'success')}
+                canExport={true}
+              />
               <span className="dither-stage__tag mono">{mode.toUpperCase()} · {pixelSize}px PIXEL</span>
               {dropped && (
                 <button
@@ -678,6 +691,7 @@ export function DitherLabPage() {
             </div>
           </OSWindow>
         </div>
+        <GlobalDropOverlay onDrop={handleDrop} />
       </Container>
     </PageShell>
   );

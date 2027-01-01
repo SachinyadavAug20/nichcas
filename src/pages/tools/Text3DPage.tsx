@@ -11,6 +11,7 @@ import { Sticker } from '../../components/ui/Sticker';
 import { RangeField, Segmented, Toggle, FieldShell } from '../../components/ui/Field';
 import { SharedStage, STAGE_MATERIALS } from '../../engine/sharedStage';
 import { ViralControls } from '../../components/share/ViralControls';
+import { StageShareBar } from '../../components/chrome/StageShareBar';
 import { usePageTitle } from '../../lib/hooks';
 import { cn, downloadBlob } from '../../lib/utils';
 import { textToSvg } from '../../lib/textToSvg';
@@ -355,6 +356,18 @@ export function Text3DPage() {
                 spinMode="pendulum"
                 initialRotation={[0.12, -0.26, 0]}
                 onReady={handleReady}
+              />
+              <StageShareBar
+                api={apiRef.current}
+                baseName={base}
+                guide={guide}
+                onSetGuide={(value) => setGuide(value as any)}
+                peahenBadge={peahenBadge}
+                onSetPeahenBadge={setPeahenBadge}
+                canExport={true}
+                onExport={handleExport}
+                remixState={remixState}
+                onSurpriseMe={onSurpriseMe}
               />
             </div>
           </OSWindow>

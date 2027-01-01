@@ -9,10 +9,12 @@ import { Segmented, Toggle, FieldShell } from '../../components/ui/Field';
 import { SharedStage } from '../../engine/sharedStage';
 import { buildPolaroidStack, STARTER_PHOTOS } from '../../engine/polaroidBuilder';
 import { ViralControls } from '../../components/share/ViralControls';
+import { StageShareBar } from '../../components/chrome/StageShareBar';
 import { usePageTitle } from '../../lib/hooks';
 import { cn, downloadBlob } from '../../lib/utils';
 import { decodeRemix, remixUrl, type RemixState } from '../../lib/shareRemix';
 import { toast } from '../../store/useToast';
+import { GlobalDropOverlay } from '../../components/chrome/GlobalDropOverlay';
 import type { LightingSettings, MotionSettings, MaterialTuning } from '../../lib/studioTypes';
 
 /* ─────────────────────────────────────────────────────────────
@@ -42,6 +44,7 @@ export function Polaroid3DPage() {
     try { return JSON.parse(String(remix.params.photos)); } catch { return defaultPhotos; }
   })() : defaultPhotos;
   const [photos, setPhotos] = useState<Array<{ id: string; url: string | null }>>(remixPhotos);
+  const [droppedPhoto, setDroppedPhoto] = useState<string | null>(null);
   const [caption, setCaption] = useState(remix?.text ?? DEFAULTS.caption);
   const [date, setDate] = useState(String(remix?.params?.date ?? DEFAULTS.date));
   const [stickers, setStickers] = useState<boolean>((remix?.params?.stickers as any) ?? DEFAULTS.stickers);
@@ -216,6 +219,14 @@ export function Polaroid3DPage() {
     if (input) (input as HTMLInputElement).click();
   }, []);
 
+  const handleImportAny = useCallback((file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      setDroppedPhoto(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+  }, []);
+
   return (
     <PageShell className="page--tool">
       <Container>
@@ -270,6 +281,18 @@ export function Polaroid3DPage() {
                 spinMode="pendulum"
                 initialRotation={[0.12, -0.26, 0]}
                 onReady={handleReady}
+              />
+              <StageShareBar
+                api={apiRef.current}
+                baseName={base}
+                guide={guide}
+                onSetGuide={(value) => setGuide(value as any)}
+                peahenBadge={peahenBadge}
+                onSetPeahenBadge={setPeahenBadge}
+                canExport={true}
+                onExport={handleExport}
+                remixState={remixState}
+                onSurpriseMe={onSurpriseMe}
               />
             </div>
           </OSWindow>
@@ -390,6 +413,7 @@ export function Polaroid3DPage() {
             </button>
           </div>
         )}
+        <GlobalDropOverlay onDrop={handleImportAny} />
       </Container>
     </PageShell>
   );

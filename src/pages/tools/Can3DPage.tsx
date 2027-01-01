@@ -12,7 +12,9 @@ import { ViralControls } from '../../components/share/ViralControls';
 import { usePageTitle } from '../../lib/hooks';
 import { cn, downloadBlob } from '../../lib/utils';
 import { decodeRemix, remixUrl, type RemixState } from '../../lib/shareRemix';
+import { StageShareBar } from '../../components/chrome/StageShareBar';
 import { toast } from '../../store/useToast';
+import { GlobalDropOverlay } from '../../components/chrome/GlobalDropOverlay';
 import type { LightingSettings, MotionSettings, MaterialTuning } from '../../lib/studioTypes';
 
 /* ─────────────────────────────────────────────────────────────
@@ -126,6 +128,15 @@ export function Can3DPage() {
     if (input) (input as HTMLInputElement).click();
   }, []);
 
+  const handleDropIcon = useCallback((file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      setIcon(reader.result as string);
+      setSceneKey((k) => k + 1);
+    };
+    reader.readAsDataURL(file);
+  }, []);
+
   return (
     <PageShell className="page--tool">
       <Container>
@@ -177,6 +188,18 @@ export function Can3DPage() {
                 guide={guide as any}
                 baseName={base}
                 onReady={handleReady}
+              />
+              <StageShareBar
+                api={apiRef.current}
+                baseName={base}
+                guide={guide}
+                onSetGuide={(value) => setGuide(value as any)}
+                peahenBadge={peahenBadge}
+                onSetPeahenBadge={setPeahenBadge}
+                canExport={true}
+                onExport={handleExport}
+                remixState={remixState}
+                onSurpriseMe={onSurpriseMe}
               />
             </div>
           </OSWindow>
@@ -286,6 +309,7 @@ export function Can3DPage() {
             </button>
           </div>
         )}
+        <GlobalDropOverlay onDrop={handleDropIcon} />
       </Container>
     </PageShell>
   );

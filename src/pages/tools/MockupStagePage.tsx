@@ -1,13 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Copy, Download, Image as ImageIcon } from 'lucide-react';
 import { PageShell, Container } from '../../components/chrome/PageShell';
 import { OSWindow } from '../../components/ui/OSWindow';
 import { Pill } from '../../components/ui/Pill';
 import { Segmented } from '../../components/ui/Field';
+import { GlobalDropOverlay } from '../../components/chrome/GlobalDropOverlay';
 import { usePageTitle } from '../../lib/hooks';
 import { cn, downloadBlob } from '../../lib/utils';
 import { useResponsiveCanvas } from '../../hooks/useResponsiveCanvas';
+import { toast } from '../../store/useToast';
+import { StageShareBar } from '../../components/chrome/StageShareBar';
 
 /* ─────────────────────────────────────────────────────────────
    Tool 04 — Shots & Mockup Stage (real Canvas2D mockups)
@@ -75,6 +78,8 @@ export function MockupStagePage() {
   );
 
   const activeCanvasRef = responsiveCanvasRef.current ?? canvasRef.current;
+
+  const baseName = useMemo(() => 'mockup-stage', []);
 
   const [, forceUpdate] = useState(0);
   const draw = useCallback(
@@ -324,6 +329,19 @@ export function MockupStagePage() {
     }, 'image/png');
   };
 
+  const copyPng = () => {
+    const canvas = responsiveCanvasRef.current;
+    if (!canvas) return;
+    canvas.toBlob(async (b) => {
+      if (!b) return;
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]);
+      } catch {
+        // best effort
+      }
+    }, 'image/png');
+  };
+
   return (
     <PageShell className="page--tool">
       <Container>
@@ -347,6 +365,14 @@ export function MockupStagePage() {
               <div ref={containerRef} className="mockup-canvas-wrap">
                 <canvas ref={responsiveCanvasRef} className="mockup-canvas" aria-label="Mockup preview" />
               </div>
+              <StageShareBar
+                api={null}
+                baseName={baseName}
+                onCopyImage={copyPng}
+                onExportPng={exportPng}
+                onSurpriseMe={() => toast('Look remixed — enjoy!', 'success')}
+                canExport={true}
+              />
               {dropped && (
                 <button
                   type="button"
@@ -528,23 +554,13 @@ export function MockupStagePage() {
               <button type="button" className="btn btn--primary btn--block" onClick={exportPng}>
                 <ImageIcon size={14} aria-hidden="true" /> EXPORT 4K PNG
               </button>
-              <button type="button" className="btn btn--mint btn--block" onClick={() => {
-                const canvas = responsiveCanvasRef.current;
-                if (!canvas) return;
-                canvas.toBlob(async (b) => {
-                  if (!b) return;
-                  try {
-                    await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]);
-                  } catch {
-                    // best effort
-                  }
-                }, 'image/png');
-              }}>
+              <button type="button" className="btn btn--mint btn--block" onClick={copyPng}>
                 <Copy size={14} aria-hidden="true" /> COPY PNG
               </button>
             </div>
           </OSWindow>
         </div>
+        <GlobalDropOverlay onDrop={handleDrop} />
       </Container>
     </PageShell>
   );

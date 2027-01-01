@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Copy, Download, Eraser, Image as ImageIcon, Palette, Undo, Trash2 } from 'lucide-react';
 import { PageShell, Container } from '../../components/chrome/PageShell';
@@ -8,6 +8,9 @@ import { Segmented } from '../../components/ui/Field';
 import { usePageTitle } from '../../lib/hooks';
 import { cn, downloadBlob } from '../../lib/utils';
 import { useResponsiveCanvas } from '../../hooks/useResponsiveCanvas';
+import { toast } from '../../store/useToast';
+import { StageShareBar } from '../../components/chrome/StageShareBar';
+import { GlobalDropOverlay } from '../../components/chrome/GlobalDropOverlay';
 
 /* ─────────────────────────────────────────────────────────────
    Tool 06 — Pixel & Sticker Forge (Canvas2D pixel editor)
@@ -94,6 +97,7 @@ export function PixelForgePage() {
   const [pixels, setPixels] = useState<Record<string, string>>({});
   const [activeTool, setActiveTool] = useState<ToolId>('pencil');
   const [mirrorX, setMirrorX] = useState(false);
+  const [droppedImage, setDroppedImage] = useState<string | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const isDrawingRef = useRef(false);
   const lastPixelRef = useRef<string | null>(null);
@@ -181,6 +185,17 @@ export function PixelForgePage() {
 
   const activeCanvasRef = responsiveCanvasRef.current ?? canvasRef.current;
 
+  const baseName = useMemo(() => 'pixel-forge', []);
+  const [droppedImage, setDroppedImage] = useState<string | null>(null);
+
+  const handleImportImage = useCallback((file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      setDroppedImage(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+  }, []);
+
   useEffect(() => {
     const canvas = activeCanvasRef;
     if (!canvas) return;
@@ -257,6 +272,19 @@ export function PixelForgePage() {
     }, 'image/png');
   };
 
+  const copyPng = () => {
+    const canvas = responsiveCanvasRef.current;
+    if (!canvas) return;
+    canvas.toBlob(async (b) => {
+      if (!b) return;
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]);
+      } catch {
+        // best effort
+      }
+    }, 'image/png');
+  };
+
   const exportSvg = () => {
     const cell = 24;
     const pad = 4;
@@ -291,6 +319,14 @@ export function PixelForgePage() {
     });
     setPixels(next);
   };
+
+  const handleImportImage = useCallback((file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      setDroppedImage(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+  }, []);
 
   const TOOLS: Array<{ id: ToolId; label: string }> = [
     { id: 'pencil', label: 'Pencil' },
@@ -332,6 +368,14 @@ export function PixelForgePage() {
                   <span className="pixel-stage__badge-text">LIVE DIE-CUT STICKER</span>
                 </div>
               </div>
+              <StageShareBar
+                api={null}
+                baseName={baseName}
+                onCopyImage={copyPng}
+                onExportPng={exportPng}
+                onSurpriseMe={() => toast('Look remixed — enjoy!', 'success')}
+                canExport={true}
+              />
             </div>
           </OSWindow>
 
@@ -450,6 +494,7 @@ export function PixelForgePage() {
             </div>
           </OSWindow>
         </div>
+        <GlobalDropOverlay onDrop={handleImportImage} />
       </Container>
     </PageShell>
   );

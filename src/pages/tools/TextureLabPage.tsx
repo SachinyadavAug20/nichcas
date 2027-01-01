@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Copy, Download, Image as ImageIcon, Wand } from 'lucide-react';
 import { PageShell, Container } from '../../components/chrome/PageShell';
 import { OSWindow } from '../../components/ui/OSWindow';
 import { Pill } from '../../components/ui/Pill';
 import { Segmented } from '../../components/ui/Field';
+import { StageShareBar } from '../../components/chrome/StageShareBar';
 import { usePageTitle } from '../../lib/hooks';
 import { cn, downloadBlob } from '../../lib/utils';
 import { useResponsiveCanvas } from '../../hooks/useResponsiveCanvas';
+import { toast } from '../../store/useToast';
 
 /* ─────────────────────────────────────────────────────────────
    Tool 07 — Seamless Texture & Grain Lab (Canvas2D procedural)
@@ -39,6 +41,8 @@ export function TextureLabPage() {
   const [seamless, setSeamless] = useState(true);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const noise = useRef(new Uint8ClampedArray(512 * 512 * 4));
+
+  const baseName = useMemo(() => `nihcas-texture-${textureId}`, [textureId]);
 
   // Seeded noise generator.
   const makeNoise = (seed: number) => {
@@ -240,6 +244,19 @@ export function TextureLabPage() {
     void navigator.clipboard.writeText(css);
   };
 
+  const copyPng = async () => {
+    const canvas = responsiveCanvasRef.current;
+    if (!canvas) return false;
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) return false;
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   return (
     <PageShell className="page--tool">
       <Container>
@@ -260,10 +277,20 @@ export function TextureLabPage() {
 
         <div className="tool-playground">
           <OSWindow title="texture.canvas" titleMeta="CANVAS2D · SEAMLESS" tone="lilac" className="tool-stage" noPadding>
-            <div className="texture-stage">
-              <div ref={containerRef} className="texture-canvas-wrap">
-                <canvas ref={responsiveCanvasRef} className="texture-canvas" aria-label="Texture preview" />
+            <div className="stage-wrap">
+              <div className="texture-stage">
+                <div ref={containerRef} className="texture-canvas-wrap">
+                  <canvas ref={responsiveCanvasRef} className="texture-canvas" aria-label="Texture preview" />
+                </div>
               </div>
+              <StageShareBar
+                api={null}
+                baseName={baseName}
+                onCopyImage={copyPng}
+                onExportPng={exportPng}
+                onSurpriseMe={() => toast('Look remixed — enjoy!', 'success')}
+                canExport={true}
+              />
             </div>
           </OSWindow>
 

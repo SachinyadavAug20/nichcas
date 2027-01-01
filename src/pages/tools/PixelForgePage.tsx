@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Copy, Image as ImageIcon, Palette } from 'lucide-react';
+import { ArrowRight, Copy, Download, Image as ImageIcon, Palette } from 'lucide-react';
 import { PageShell, Container } from '../../components/chrome/PageShell';
 import { OSWindow } from '../../components/ui/OSWindow';
 import { Pill } from '../../components/ui/Pill';
 import { Segmented } from '../../components/ui/Field';
 import { usePageTitle } from '../../lib/hooks';
 import { cn, downloadBlob } from '../../lib/utils';
+import { useResponsiveCanvas } from '../../hooks/useResponsiveCanvas';
 
 /* ─────────────────────────────────────────────────────────────
    Tool 06 — Pixel & Sticker Forge (Canvas2D pixel editor)
@@ -16,17 +17,27 @@ const STARTERS: Array<{ id: string; name: string; pixels: Array<{ x: number; y: 
   {
     id: 'peahen',
     name: 'Peahen',
+    // Bold 12×12 silhouette that spans the grid cleanly.
     pixels: [
-      { x: 7, y: 3, color: '#ff7eb6' },
+      { x: 5, y: 2, color: '#ff7eb6' },
+      { x: 6, y: 2, color: '#ff7eb6' },
+      { x: 7, y: 2, color: '#ff7eb6' },
+      { x: 4, y: 3, color: '#ff7eb6' },
       { x: 8, y: 3, color: '#ff7eb6' },
-      { x: 7, y: 4, color: '#ff7eb6' },
+      { x: 4, y: 4, color: '#ff7eb6' },
+      { x: 5, y: 4, color: '#ffe500' },
+      { x: 6, y: 4, color: '#ffe500' },
+      { x: 7, y: 4, color: '#ffe500' },
+      { x: 8, y: 4, color: '#ff7eb6' },
       { x: 9, y: 4, color: '#ff7eb6' },
-      { x: 8, y: 5, color: '#ff7eb6' },
+      { x: 5, y: 5, color: '#000' },
+      { x: 6, y: 5, color: '#000' },
+      { x: 7, y: 5, color: '#000' },
+      { x: 8, y: 5, color: '#000' },
+      { x: 5, y: 6, color: '#ffe500' },
       { x: 6, y: 6, color: '#ffe500' },
-      { x: 9, y: 6, color: '#ffe500' },
-      { x: 7, y: 7, color: '#000' },
-      { x: 8, y: 7, color: '#000' },
-      { x: 9, y: 7, color: '#000' },
+      { x: 7, y: 6, color: '#ffe500' },
+      { x: 8, y: 6, color: '#ffe500' },
     ],
   },
   {
@@ -141,44 +152,68 @@ export function PixelForgePage() {
     isDrawingRef.current = false;
   };
 
+  // Responsive full-bleed canvas.
+  const { containerRef, canvasRef: responsiveCanvasRef, width, height, dpr } = useResponsiveCanvas();
+
+  const activeCanvasRef = responsiveCanvasRef.current ?? canvasRef.current;
+
   useEffect(() => {
-    const canvas = canvasRef.current;
+    const canvas = activeCanvasRef;
     if (!canvas) return;
     const ctx = canvas.getContext('2d')!;
-    const dpr = window.devicePixelRatio || 1;
-    const css = Math.min(420, canvas.parentElement?.clientWidth || 420);
-    canvas.width = Math.round(css * dpr);
-    canvas.height = Math.round(css * dpr);
-    canvas.style.width = `${css}px`;
-    canvas.style.height = `${css}px`;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, css, css);
+    const d = dpr;
+    const cssW = width / d;
+    const cssH = height / d;
+    canvas.width = Math.round(cssW * d);
+    canvas.height = Math.round(cssH * d);
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
+    canvas.style.display = 'block';
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+
+    // Subtle checkerboard background.
+    ctx.fillStyle = '#e6dcfa';
+    ctx.fillRect(0, 0, cssW, cssH);
+    ctx.fillStyle = '#d4c5ff';
+    const checkerCell = 24;
+    for (let y = 0; y < cssH; y += checkerCell) {
+      for (let x = 0; x < cssW; x += checkerCell) {
+        if ((x / checkerCell + y / checkerCell) % 2 === 1) ctx.fillRect(x, y, checkerCell, checkerCell);
+      }
+    }
+
+    // Center the pixel grid, aspect-square, occupying ~80% of stage height.
+    const gridCss = Math.min(cssW, cssH) * 0.8;
+    const cell = gridCss / gridSize;
+    const ox = (cssW - gridCss) / 2;
+    const oy = (cssH - gridCss) / 2;
+
+    // Grid lines.
     ctx.strokeStyle = '#000';
-    ctx.lineWidth = 1 / dpr;
-    const cell = css / gridSize;
-    // grid
+    ctx.lineWidth = 1 / d;
     for (let i = 0; i <= gridSize; i += 1) {
-      const pos = i * cell;
+      const pos = ox + i * cell;
       ctx.beginPath();
-      ctx.moveTo(pos, 0);
-      ctx.lineTo(pos, css);
+      ctx.moveTo(pos, oy);
+      ctx.lineTo(pos, oy + gridCss);
       ctx.stroke();
       ctx.beginPath();
-      ctx.moveTo(0, pos);
-      ctx.lineTo(css, pos);
+      ctx.moveTo(ox, oy + i * cell);
+      ctx.lineTo(ox + gridCss, oy + i * cell);
       ctx.stroke();
     }
-    // pixels
+
+    // Pixels.
     Object.entries(pixels).forEach(([key, col]) => {
       const [x, y] = key.split(',').map(Number);
       ctx.fillStyle = col;
-      ctx.fillRect(x * cell, y * cell, cell, cell);
-      ctx.strokeRect(x * cell, y * cell, cell, cell);
+      ctx.fillRect(ox + x * cell, oy + y * cell, cell, cell);
+      ctx.strokeRect(ox + x * cell, oy + y * cell, cell, cell);
     });
-  }, [pixels, gridSize]);
+  }, [pixels, gridSize, width, height, dpr, activeCanvasRef]);
 
   const exportPng = () => {
-    const canvas = canvasRef.current;
+    const canvas = responsiveCanvasRef.current;
     if (!canvas) return;
     canvas.toBlob((b) => {
       if (b) downloadBlob(b, `nihcas-pixel-${starterId}.png`);
@@ -226,15 +261,20 @@ export function PixelForgePage() {
         <div className="tool-playground">
           <OSWindow title="pixel.canvas" titleMeta="16×16 · 24×24 · 32×32" tone="pink" className="tool-stage" noPadding>
             <div className="pixel-stage">
-              <canvas
-                ref={canvasRef}
-                className="pixel-canvas"
-                onPointerDown={handlePointerDown}
-                onPointerMove={handlePointerMove}
-                onPointerUp={handlePointerUp}
-                onPointerLeave={handlePointerUp}
-                aria-label="Pixel art grid"
-              />
+              <div ref={containerRef} className="pixel-canvas-wrap">
+                <canvas
+                  ref={responsiveCanvasRef}
+                  className="pixel-canvas"
+                  onPointerDown={handlePointerDown}
+                  onPointerMove={handlePointerMove}
+                  onPointerUp={handlePointerUp}
+                  onPointerLeave={handlePointerUp}
+                  aria-label="Pixel art grid"
+                />
+                <div className="pixel-stage__badge">
+                  <span className="pixel-stage__badge-text">LIVE DIE-CUT STICKER</span>
+                </div>
+              </div>
             </div>
           </OSWindow>
 
@@ -307,8 +347,8 @@ export function PixelForgePage() {
               <button type="button" className="btn btn--primary btn--block" onClick={exportSvg}>
                 <Copy size={14} aria-hidden="true" /> COPY SVG
               </button>
-              <button type="button" className="btn btn--ghost btn--block" onClick={exportPng}>
-                <ImageIcon size={14} aria-hidden="true" /> EXPORT PNG
+              <button type="button" className="btn btn--mint btn--block" onClick={exportPng}>
+                <Download size={14} aria-hidden="true" /> EXPORT PNG
               </button>
             </div>
           </OSWindow>

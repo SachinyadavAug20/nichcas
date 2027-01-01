@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Copy, Image as ImageIcon, Palette, Wand } from 'lucide-react';
+import { ArrowRight, Copy, Download, Image as ImageIcon, Palette, Wand } from 'lucide-react';
 import { PageShell, Container } from '../../components/chrome/PageShell';
 import { OSWindow } from '../../components/ui/OSWindow';
 import { Pill } from '../../components/ui/Pill';
 import { Segmented } from '../../components/ui/Field';
 import { usePageTitle } from '../../lib/hooks';
 import { cn, downloadBlob } from '../../lib/utils';
+import { useResponsiveCanvas } from '../../hooks/useResponsiveCanvas';
 
 /* ─────────────────────────────────────────────────────────────
    Tool 03 — Dither & Halftone Lab (real Canvas2D dithering)
@@ -329,35 +330,149 @@ export function DitherLabPage() {
   const [threshold, setThreshold] = useState(0.7);
   const [sampleId, setSampleId] = useState<string>('peahen');
   const [colors, setColors] = useState<string[]>(['#000000', '#ffffff']);
+  const [dropped, setDropped] = useState<File | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const imgRef = useRef<HTMLImageElement | null>(null);
 
   const sample = SAMPLES.find((item) => item.id === sampleId) ?? SAMPLES[0];
 
+  // Responsive full-bleed canvas.
+  const { containerRef, canvasRef: responsiveCanvasRef, width, height, dpr } = useResponsiveCanvas(
+    (w, h, d) => {
+      const canvas = responsiveCanvasRef.current;
+      if (!canvas || !imgRef.current) return;
+      const ctx = canvas.getContext('2d')!;
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+      drawFrame(ctx, w / d, h / d);
+    },
+  );
+
+  const activeCanvasRef = responsiveCanvasRef.current ?? canvasRef.current;
+
+  const drawFrame = useCallback(
+    (ctx: CanvasRenderingContext2D, cssW: number, cssH: number) => {
+      const canvas = activeCanvasRef;
+      if (!canvas) return;
+      // Checkerboard mat behind the artwork.
+      ctx.fillStyle = '#1a0d2e';
+      ctx.fillRect(0, 0, cssW, cssH);
+      ctx.strokeStyle = '#7bf1a8';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([10, 10]);
+      ctx.strokeRect(0.5, 0.5, cssW - 1, cssH - 1);
+      ctx.setLineDash([]);
+
+      const dpr = window.devicePixelRatio || 1;
+      const drawW = Math.max(1, Math.floor(cssW * dpr));
+      const drawH = Math.max(1, Math.floor(cssH * dpr));
+
+      let source: HTMLImageElement | CanvasRenderingContext2D | null = null;
+      let sw = 0, sh = 0;
+
+      if (imgRef.current) {
+        source = imgRef.current;
+        sw = imgRef.current.naturalWidth || cssW;
+        sh = imgRef.current.naturalHeight || cssH;
+      } else {
+        // Offscreen sample canvas.
+        const sampleCanvas = document.createElement('canvas');
+        sampleCanvas.width = drawW;
+        sampleCanvas.height = drawH;
+        const sctx = sampleCanvas.getContext('2d')!;
+        sctx.fillStyle = '#ffffff';
+        sctx.fillRect(0, 0, drawW, drawH);
+        sample.draw(sctx, drawW, drawH);
+        source = sctx;
+        sw = drawW;
+        sh = drawH;
+      }
+
+      // Centered object-contain math: occupy 82%–92% of stage.
+      const fit = 0.88;
+      const scale = Math.min((cssW * fit) / sw, (cssH * fit) / sh);
+      const dw = sw * scale;
+      const dh = sh * scale;
+      const dx = (cssW - dw) / 2;
+      const dy = (cssH - dh) / 2;
+
+      ctx.drawImage(source as CanvasImageSource, dx, dy, dw, dh);
+
+      const imageData = ctx.getImageData(0, 0, cssW, cssH);
+      applyDither(imageData, mode, pixelSize, contrast, threshold, colors);
+      ctx.putImageData(imageData, 0, 0);
+    },
+    [mode, pixelSize, contrast, threshold, activeCanvasRef],
+  );
+
   useEffect(() => {
-    const canvas = canvasRef.current;
+    const canvas = responsiveCanvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d')!;
-    const dpr = window.devicePixelRatio || 1;
-    const size = 400;
-    canvas.width = Math.round(size * dpr);
-    canvas.height = Math.round(size * dpr);
-    canvas.style.width = `${size}px`;
-    canvas.style.height = `${size}px`;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    // draw the sample artwork directly onto the canvas (no image/svg load — works headless)
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, size, size);
-    sample.draw(ctx, size, size);
-    const imageData = ctx.getImageData(0, 0, size, size);
-    applyDither(imageData, mode, pixelSize, contrast, threshold, colors);
-    ctx.putImageData(imageData, 0, 0);
-  }, [mode, pixelSize, contrast, threshold, colors, sample]);
+    const d = dpr;
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+    drawFrame(ctx, width / d, height / d);
+  }, [mode, pixelSize, contrast, threshold, colors, sample, width, height, dpr, responsiveCanvasRef, drawFrame]);
+
+  const handleDrop = useCallback((file: File) => {
+    if (!file.type.startsWith('image/')) return;
+    setDropped(file);
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      imgRef.current = img;
+      const canvas = responsiveCanvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d')!;
+      const d = window.devicePixelRatio || 1;
+      const cssW = canvas.clientWidth;
+      const cssH = canvas.clientHeight;
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+      drawFrame(ctx, cssW, cssH);
+    };
+    img.src = url;
+  }, [responsiveCanvasRef, drawFrame]);
+
+  const handleDragOver = (event: React.DragEvent) => {
+    event.preventDefault();
+  };
+
+  const handleDropEvent = (event: React.DragEvent) => {
+    event.preventDefault();
+    const file = event.dataTransfer.files[0];
+    if (file) handleDrop(file);
+  };
+
+  const clearImage = () => {
+    setDropped(null);
+    imgRef.current = null;
+    const canvas = responsiveCanvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d')!;
+    const d = window.devicePixelRatio || 1;
+    const cssW = canvas.clientWidth;
+    const cssH = canvas.clientHeight;
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+    drawFrame(ctx, cssW, cssH);
+  };
 
   const exportPng = () => {
-    const canvas = canvasRef.current;
+    const canvas = responsiveCanvasRef.current;
     if (!canvas) return;
     canvas.toBlob((b) => {
       if (b) downloadBlob(b, `nihcas-dither-${mode}.png`);
+    }, 'image/png');
+  };
+
+  const copyPng = () => {
+    const canvas = responsiveCanvasRef.current;
+    if (!canvas) return;
+    canvas.toBlob(async (b) => {
+      if (!b) return;
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]);
+      } catch {
+        // best effort
+      }
     }, 'image/png');
   };
 
@@ -378,16 +493,29 @@ export function DitherLabPage() {
             <h1 className="subhero__title">Real halftone &amp; dither</h1>
             <p className="subhero__copy">
               Canvas2D dithering: Atkinson, Floyd-Steinberg, Bayer, Riso dots, scanline CRT, ASCII. Pixel size, contrast,
-              threshold, and duotone palettes. Deterministic — same input, same output, every time.
+              threshold, and duotone palettes. Drag an image onto the canvas or pick a built-in starter. Deterministic —
+              same input, same output, every time.
             </p>
           </div>
         </header>
 
         <div className="tool-playground">
           <OSWindow title="dither.canvas" titleMeta="CANVAS2D · LIVE" tone="lilac" className="tool-stage" noPadding>
-            <div className="dither-stage">
-              <canvas ref={canvasRef} className="dither-canvas" aria-label="Dithered preview" />
+            <div className="dither-stage" onDrop={handleDropEvent} onDragOver={handleDragOver}>
+              <div ref={containerRef} className="dither-canvas-wrap">
+                <canvas ref={responsiveCanvasRef} className="dither-canvas" aria-label="Dithered preview" />
+              </div>
               <span className="dither-stage__tag mono">{mode.toUpperCase()} · {pixelSize}px PIXEL</span>
+              {dropped && (
+                <button
+                  type="button"
+                  className="dither-stage__clear"
+                  title="Remove uploaded image"
+                  onClick={clearImage}
+                >
+                  ✕
+                </button>
+              )}
             </div>
           </OSWindow>
 
@@ -395,7 +523,7 @@ export function DitherLabPage() {
             <div className="panel-section">
               <h3 className="panel-section__title">
                 <span>SAMPLE</span>
-                <small>4 BUILT-IN ARTWORKS</small>
+                <small>4 BUILT-IN ARTWORKS + DROP YOUR OWN</small>
               </h3>
               <div className="chip-row" role="group" aria-label="Sample artworks">
                 {SAMPLES.map((item) => (
@@ -404,12 +532,17 @@ export function DitherLabPage() {
                     type="button"
                     className={cn('chip', sampleId === item.id && 'is-active')}
                     aria-pressed={sampleId === item.id}
-                    onClick={() => setSampleId(item.id)}
+                    onClick={() => {
+                      setSampleId(item.id);
+                      setDropped(null);
+                      imgRef.current = null;
+                    }}
                   >
                     {item.name}
                   </button>
                 ))}
               </div>
+              <p className="panel-note">Drag any PNG/JPG/WebP straight onto the canvas above — processed 100% locally.</p>
             </div>
             <div className="panel-section">
               <h3 className="panel-section__title">
@@ -512,10 +645,13 @@ export function DitherLabPage() {
             <div className="panel-section">
               <h3 className="panel-section__title">
                 <span>EXPORT</span>
-                <small>4K PNG · SVG</small>
+                <small>4K PNG · COPY</small>
               </h3>
               <button type="button" className="btn btn--primary btn--block" onClick={exportPng}>
                 <ImageIcon size={14} aria-hidden="true" /> EXPORT 4K PNG
+              </button>
+              <button type="button" className="btn btn--mint btn--block" onClick={copyPng}>
+                <Copy size={14} aria-hidden="true" /> COPY PNG
               </button>
               <button type="button" className="btn btn--ghost btn--block" onClick={copySvg}>
                 <Copy size={14} aria-hidden="true" /> COPY SVG

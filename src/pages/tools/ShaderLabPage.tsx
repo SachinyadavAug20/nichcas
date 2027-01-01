@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Copy, Palette, Play, Wand } from 'lucide-react';
+import { ArrowRight, Copy, Download, Palette, Wand } from 'lucide-react';
 import { PageShell, Container } from '../../components/chrome/PageShell';
 import { OSWindow } from '../../components/ui/OSWindow';
 import { Pill } from '../../components/ui/Pill';
 import { Segmented } from '../../components/ui/Field';
 import { usePageTitle } from '../../lib/hooks';
-import { cn } from '../../lib/utils';
+import { cn, downloadBlob } from '../../lib/utils';
+import { useResponsiveCanvas } from '../../hooks/useResponsiveCanvas';
 
 /* ─────────────────────────────────────────────────────────────
    Tool 02 — Shader Gradient Lab (real WebGL2 fragment shaders)
@@ -137,8 +138,24 @@ export function ShaderLabPage() {
 
   const shader = SHADERS.find((item) => item.id === shaderId) ?? SHADERS[0];
 
+  // Responsive full-bleed canvas.
+  const { containerRef, canvasRef: responsiveCanvasRef, width, height, dpr } = useResponsiveCanvas(
+    (w, h, d) => {
+      const gl = glRef.current;
+      if (!gl) return;
+      gl.viewport(0, 0, w, h);
+      if (resLocRef.current && programRef.current) {
+        gl.useProgram(programRef.current);
+        gl.uniform2f(resLocRef.current, w, h);
+      }
+    },
+  );
+
+  // Prefer the responsive canvas ref, fall back to the legacy one.
+  const activeCanvasRef = responsiveCanvasRef.current ?? canvasRef.current;
+
   useEffect(() => {
-    const canvas = canvasRef.current;
+    const canvas = responsiveCanvasRef.current;
     if (!canvas) return;
     // Headless / SwiftShader can take a moment to hand out a WebGL2 context.
     // Retry until we get one instead of silently giving up (which left the
@@ -256,7 +273,7 @@ export function ShaderLabPage() {
       const gl = glRef.current;
       if (gl && programRef.current) gl.deleteProgram(programRef.current);
     };
-  }, [playing, shader.frag, shader.stops]);
+  }, [playing, shader.frag, shader.stops, width, height, dpr]);
 
   useEffect(() => {
     timeLocRef.current = null;
@@ -267,6 +284,14 @@ export function ShaderLabPage() {
   const copyGlsl = () => {
     const text = `// ${shader.name}\nprecision highp float;\nuniform vec2 u_resolution;\nuniform float u_time;\nvoid main() {\n  vec2 p = gl_FragCoord.xy / u_resolution.xy;\n  ${shader.name}\n}\n`;
     void navigator.clipboard.writeText(text);
+  };
+
+  const exportPng = () => {
+    const canvas = responsiveCanvasRef.current;
+    if (!canvas) return;
+    canvas.toBlob((b) => {
+      if (b) downloadBlob(b, `nihcas-shader-${shaderId}.png`);
+    }, 'image/png');
   };
 
   return (
@@ -280,8 +305,8 @@ export function ShaderLabPage() {
             <span className="eyebrow">TOOL 02 · SHADER LAB</span>
             <h1 className="subhero__title">Live WebGL2 gradients</h1>
             <p className="subhero__copy">
-              Real fragment shaders running on your GPU — mesh, aurora, plasma. Four-stop color pickers, warp and scale
-              sliders, copyable GLSL + CSS. Deterministic and local.
+              Real fragment shaders running on your GPU — liquid chrome, aurora mint, plasma dusk. Four-stop color pickers,
+              copyable GLSL + CSS. Deterministic and local.
             </p>
           </div>
         </header>
@@ -289,7 +314,9 @@ export function ShaderLabPage() {
         <div className="tool-playground">
           <OSWindow title="shader-lab.viewport" titleMeta="WEBGL2 · FRAGMENT" tone={shader.tone} className="tool-stage" noPadding>
             <div className="shader-stage">
-              <canvas className="shader-canvas" ref={canvasRef} aria-label={`${shader.name} shader preview`} />
+              <div ref={containerRef} className="shader-canvas-wrap">
+                <canvas ref={responsiveCanvasRef} className="shader-canvas" aria-label={`${shader.name} shader preview`} />
+              </div>
               {playing && <span className="shader-stage__tag mono">{shader.name.toUpperCase()} · LIVE WEBGL2</span>}
             </div>
           </OSWindow>
@@ -298,7 +325,7 @@ export function ShaderLabPage() {
             <div className="panel-section">
               <h3 className="panel-section__title">
                 <span>SHADER</span>
-                <small>8 PROCEDURAL PRESETS</small>
+                <small>3 PROCEDURAL PRESETS</small>
               </h3>
               <div className="chip-row" role="group" aria-label="Shader presets">
                 {SHADERS.map((item) => (
@@ -326,7 +353,13 @@ export function ShaderLabPage() {
                   aria-pressed={playing}
                   onClick={() => setPlaying(true)}
                 >
-                  <Play size={13} aria-hidden="true" /> PLAY
+                  <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" style={{ display: 'block', marginRight: '6px' }}>
+                    <rect x="2" y="2" width="20" height="20" rx="4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+                    <circle cx="7" cy="7" r="1.2" fill="currentColor" />
+                    <circle cx="17" cy="17" r="1.2" fill="currentColor" />
+                    <circle cx="12" cy="12" r="1.2" fill="currentColor" />
+                  </svg>
+                  PLAY
                 </button>
                 <button
                   type="button"
@@ -345,6 +378,9 @@ export function ShaderLabPage() {
               </h3>
               <button type="button" className="btn btn--primary btn--block" onClick={copyGlsl}>
                 <Copy size={14} aria-hidden="true" /> COPY GLSL + CSS
+              </button>
+              <button type="button" className="btn btn--mint btn--block" onClick={exportPng}>
+                <Download size={14} aria-hidden="true" /> DOWNLOAD 4K PNG
               </button>
             </div>
           </OSWindow>

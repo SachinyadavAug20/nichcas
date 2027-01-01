@@ -1488,6 +1488,379 @@
   border-radius: 999px;
 }
 
+/* ── Shader Lab full-bleed canvas ───────────────────────────── */
+
+.shader-canvas-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 320px;
+  overflow: hidden;
+  background: #120821;
+}
+
+.shader-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* ── Dither Lab full-bleed canvas ───────────────────────────── */
+
+.dither-canvas-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 320px;
+  overflow: hidden;
+  background: #1a0d2e;
+}
+
+.dither-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.dither-stage__tag {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  z-index: 4;
+  padding: 5px 9px;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  color: var(--window-cream);
+  background: rgba(18, 8, 33, 0.8);
+  border: 1.5px solid rgba(255, 255, 255, 0.32);
+  border-radius: 999px;
+}
+
+.dither-stage__clear {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  color: var(--ink-black);
+  background: var(--cta-yellow);
+  border: 2px solid var(--ink-black);
+  border-radius: 4px;
+  box-shadow: 2px 2px 0 var(--ink-black);
+  cursor: pointer;
+  line-height: 1;
+  font-size: 16px;
+  padding: 0;
+}
+
+/* ── Mockup Stage full-bleed canvas ─────────────────────────── */
+
+.mockup-canvas-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 320px;
+  overflow: hidden;
+  background: #e6dcfa;
+}
+
+.mockup-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.mockup-stage__clear {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  color: var(--ink-black);
+  background: var(--cta-yellow);
+  border: 2px solid var(--ink-black);
+  border-radius: 4px;
+  box-shadow: 2px 2px 0 var(--ink-black);
+  cursor: pointer;
+  line-height: 1;
+  font-size: 16px;
+  padding: 0;
+}
+
+/* ── Texture Lab full-bleed canvas ──────────────────────────── */
+
+.texture-canvas-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 440px;
+  overflow: hidden;
+  background: #e6dcfa;
+}
+
+.texture-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* ── Pixel Forge full-bleed canvas ──────────────────────────── */
+
+.pixel-canvas-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 440px;
+  overflow: hidden;
+  background: #e6dcfa;
+}
+
+.pixel-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+}
+
+.pixel-stage__badge {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-black);
+  background: var(--cta-yellow);
+  border: 2px solid var(--ink-black);
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 var(--ink-black);
+}
+
+.pixel-stage__badge-text {
+  white-space: nowrap;
+}
+
+/* ── Kinetic Type full-bleed canvas ─────────────────────────── */
+
+.kinetic-canvas-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 320px;
+  overflow: hidden;
+  background: #1a0d2e;
+}
+
+.kinetic-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* ── Palette Lab stage ──────────────────────────────────────── */
+
+.palette-stage {
+  position: relative;
+  width: 100%;
+  min-height: 440px;
+  overflow: hidden;
+  background: #e6dcfa;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+.palette-swatch-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 22px;
+}
+
+.palette-swatch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  background: #fffef9;
+  border: 2px solid var(--ink-black);
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 var(--ink-black);
+  cursor: pointer;
+  transition: transform 90ms ease;
+}
+
+.palette-swatch:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--ink-black);
+}
+
+.palette-swatch__chip {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border: 2px solid var(--ink-black);
+  border-radius: 3px;
+  box-shadow: 2px 2px 0 var(--ink-black);
+}
+
+.palette-swatch__meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.palette-swatch__role {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.palette-swatch__hex {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-black);
+}
+
+.palette-swatch__lock {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  background: var(--window-cream);
+  border: 1.5px solid var(--ink-black);
+  border-radius: 3px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.palette-swatch__lock.is-locked {
+  background: var(--cta-yellow);
+}
+
+/* Live mini OS 9 preview card themed with the active palette. */
+.palette-preview-card {
+  margin-top: 10px;
+}
+
+.palette-preview__window {
+  width: min(320px, 100%);
+  height: 160px;
+  display: flex;
+  flex-direction: column;
+  background: #f9f8f4;
+  border: 2px solid var(--ink-black);
+  border-radius: 6px;
+  box-shadow: 5px 5px 0 var(--ink-black);
+  overflow: hidden;
+}
+
+.palette-preview__bar {
+  height: 30px;
+  background: #7bf1a8;
+  border-bottom: 2px solid var(--ink-black);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  padding-left: 10px;
+  color: #000;
+}
+
+.palette-preview__body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px;
+  flex: 1;
+}
+
+.palette-preview__swatch {
+  width: 44px;
+  height: 44px;
+  border: 2px solid var(--ink-black);
+  border-radius: 4px;
+  box-shadow: 2px 2px 0 var(--ink-black);
+}
+
+.palette-preview__btn {
+  padding: 5px 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  background: #ffe500;
+  border: 2px solid var(--ink-black);
+  border-radius: 3px;
+  box-shadow: 2px 2px 0 var(--ink-black);
+  cursor: pointer;
+}
+
+.palette-preview__badge {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  color: #fff;
+  background: #ff7eb6;
+  border: 1.5px solid var(--ink-black);
+  border-radius: 999px;
+  padding: 2px 6px;
+}
+
+/* ── Phase 1.3: Global CONTROLS.APP zero-overflow fix ───────── */
+
+.tool-controls .os-window__body {
+  overflow-x: hidden;
+  min-width: 0;
+}
+
+.tool-controls .chip-row,
+.tool-controls .seg,
+.panel-section .chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tool-controls button.chip,
+.tool-controls .seg__btn,
+.panel-section button.chip {
+  max-width: 100%;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.tool-controls input,
+.tool-controls select,
+.tool-controls textarea {
+  max-width: 100%;
+}
+
+@media (max-width: 768px) {
+  .tool-playground {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @keyframes shader-swirl {
   from {
     transform: rotate(0deg) scale(1.04);

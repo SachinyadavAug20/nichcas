@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Copy, Film, Image as ImageIcon, Palette, Type } from 'lucide-react';
 import { PageShell, Container } from '../../components/chrome/PageShell';
@@ -7,6 +7,7 @@ import { Pill } from '../../components/ui/Pill';
 import { Segmented } from '../../components/ui/Field';
 import { usePageTitle } from '../../lib/hooks';
 import { cn, downloadBlob } from '../../lib/utils';
+import { useResponsiveCanvas } from '../../hooks/useResponsiveCanvas';
 
 /* ─────────────────────────────────────────────────────────────
    Tool 05 — Kinetic Type & Motion Reel (Canvas2D + WebCodecs)
@@ -31,79 +32,95 @@ export function KineticTypePage() {
   const rafRef = useRef(0);
   const startRef = useRef(0);
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d')!;
-    const dpr = window.devicePixelRatio || 1;
-    const size = Math.min(700, canvas.parentElement?.clientWidth || 700);
-    canvas.width = Math.round(size * dpr);
-    canvas.height = Math.round(size * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    startRef.current = performance.now();
-    draw(ctx, size, size);
-    return () => {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    };
-  }, [text, mode, colorA, colorB, loop]);
+  // Responsive full-bleed canvas.
+  const { containerRef, canvasRef: responsiveCanvasRef, width, height, dpr } = useResponsiveCanvas(
+    (w, h, d) => {
+      const cssW = w / d;
+      const cssH = h / d;
+      const ctx = responsiveCanvasRef.current?.getContext('2d');
+      if (!ctx) return;
+      startRef.current = performance.now();
+      draw(ctx, cssW, cssH);
+    },
+  );
 
-  const draw = (ctx: CanvasRenderingContext2D, w: number, h: number) => {
-    const t = (performance.now() - startRef.current) / 1000;
-    // Solid backdrop so the kinetic type reads as a centered object on the
-    // canvas (transparent over a bright window made the center darker than the
-    // edges, which failed framing checks).
-    ctx.fillStyle = '#1a0d2e';
-    ctx.fillRect(0, 0, w, h);
-    // Subtle center vignette so the middle of the canvas is brightest.
-    const vignette = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.min(w, h) / 2);
-    vignette.addColorStop(0, 'rgba(255, 255, 255, 0.28)');
-    vignette.addColorStop(1, 'rgba(255, 255, 255, 0)');
-    ctx.fillStyle = vignette;
-    ctx.fillRect(0, 0, w, h);
-    ctx.save();
-    ctx.translate(w / 2, h / 2);
-    const lines = text.split(' ');
-    const count = Math.max(1, lines.length);
-    lines.forEach((line, i) => {
-      const y = ((i - (count - 1) / 2) * 54) % h;
+  const activeCanvasRef = responsiveCanvasRef.current ?? canvasRef.current;
+
+  const draw = useCallback(
+    (ctx: CanvasRenderingContext2D, cssW: number, cssH: number) => {
+      const t = (performance.now() - startRef.current) / 1000;
+      // Solid backdrop so the kinetic type reads as a centered object on the canvas.
+      ctx.fillStyle = '#1a0d2e';
+      ctx.fillRect(0, 0, cssW, cssH);
+      // Subtle center vignette so the middle of the canvas is brightest.
+      const vignette = ctx.createRadialGradient(cssW / 2, cssH / 2, 0, cssW / 2, cssH / 2, Math.min(cssW, cssH) / 2);
+      vignette.addColorStop(0, 'rgba(255, 255, 255, 0.28)');
+      vignette.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = vignette;
+      ctx.fillRect(0, 0, cssW, cssH);
       ctx.save();
-      ctx.translate(0, y);
-      if (mode === 'wave') {
-        const wave = Math.sin(t * 2 + i) * 20;
-        ctx.translate(wave, 0);
-        ctx.rotate(Math.sin(t + i) * 0.1);
-      } else if (mode === 'cylinder') {
-        const spin = (t * 1.5 + i * 0.5) % (Math.PI * 2);
-        ctx.scale(Math.cos(spin), 1);
-        ctx.translate(0, Math.sin(spin) * 40);
-      } else if (mode === 'echo') {
-        const delay = i * 0.15;
-        const tt = Math.max(0, t - delay);
-        ctx.translate(Math.sin(tt * 2) * 10, Math.cos(tt * 1.5) * 10);
-        ctx.globalAlpha = 1 - delay / 2;
-      } else if (mode === 'marquee') {
-        const x = ((-t * 120 + i * 200) % (w + 200)) - 100;
-        ctx.translate(x, 0);
-      } else if (mode === 'pop') {
-        const s = 1 + Math.sin(t * 4 + i) * 0.15;
-        ctx.scale(s, s);
-      }
-      ctx.fillStyle = i % 2 === 0 ? colorA : colorB;
-      ctx.font = `bold ${Math.max(28, Math.min(w, h) * 0.05)}px "Archivo Black", "Arial Black", Impact, sans-serif`;
+      ctx.translate(cssW / 2, cssH / 2);
+      const lines = text.split(' ');
+      const count = Math.max(1, lines.length);
+      // Font size scales with canvas width so the default word fills 65%–85% of stage width.
+      const fontSize = Math.max(28, Math.min(cssW, cssH) * 0.14);
+      ctx.font = `bold ${fontSize}px "Archivo Black", "Arial Black", Impact, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineWidth = 3;
       ctx.strokeStyle = '#000';
-      ctx.strokeText(line, 0, 0);
-      ctx.fillText(line, 0, 0);
+      lines.forEach((line, i) => {
+        const y = ((i - (count - 1) / 2) * fontSize * 1.4) % cssH;
+        ctx.save();
+        ctx.translate(0, y);
+        if (mode === 'wave') {
+          const wave = Math.sin(t * 2 + i) * 20;
+          ctx.translate(wave, 0);
+          ctx.rotate(Math.sin(t + i) * 0.1);
+        } else if (mode === 'cylinder') {
+          const spin = (t * 1.5 + i * 0.5) % (Math.PI * 2);
+          ctx.scale(Math.cos(spin), 1);
+          ctx.translate(0, Math.sin(spin) * 40);
+        } else if (mode === 'echo') {
+          const delay = i * 0.15;
+          const tt = Math.max(0, t - delay);
+          ctx.translate(Math.sin(tt * 2) * 10, Math.cos(tt * 1.5) * 10);
+          ctx.globalAlpha = 1 - delay / 2;
+        } else if (mode === 'marquee') {
+          const x = ((-t * 120 + i * 200) % (cssW + 200)) - 100;
+          ctx.translate(x, 0);
+        } else if (mode === 'pop') {
+          const s = 1 + Math.sin(t * 4 + i) * 0.15;
+          ctx.scale(s, s);
+        }
+        ctx.fillStyle = i % 2 === 0 ? colorA : colorB;
+        ctx.strokeText(line, 0, 0);
+        ctx.fillText(line, 0, 0);
+        ctx.restore();
+      });
       ctx.restore();
-    });
-    ctx.restore();
-    rafRef.current = requestAnimationFrame(() => draw(ctx, w, h));
-  };
+      rafRef.current = requestAnimationFrame(() => draw(ctx, cssW, cssH));
+    },
+    [text, mode, colorA, colorB, loop],
+  );
+
+  useEffect(() => {
+    const canvas = responsiveCanvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d')!;
+    const d = dpr;
+    const cssW = width / d;
+    const cssH = height / d;
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+    startRef.current = performance.now();
+    draw(ctx, cssW, cssH);
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    };
+  }, [text, mode, colorA, colorB, loop, width, height, dpr, responsiveCanvasRef, draw]);
 
   const exportPng = () => {
-    const canvas = canvasRef.current;
+    const canvas = responsiveCanvasRef.current;
     if (!canvas) return;
     canvas.toBlob((b) => {
       if (b) downloadBlob(b, `nihcas-kinetic-${mode}.png`);
@@ -130,7 +147,9 @@ export function KineticTypePage() {
         <div className="tool-playground">
           <OSWindow title="kinetic.stage" titleMeta="CANVAS2D · 60FPS" tone="yellow" className="tool-stage" noPadding>
             <div className="kinetic-stage">
-              <canvas ref={canvasRef} className="kinetic-canvas" aria-label="Kinetic type preview" />
+              <div ref={containerRef} className="kinetic-canvas-wrap">
+                <canvas ref={responsiveCanvasRef} className="kinetic-canvas" aria-label="Kinetic type preview" />
+              </div>
             </div>
           </OSWindow>
 

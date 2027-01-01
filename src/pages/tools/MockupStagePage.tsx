@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Copy, Image as ImageIcon } from 'lucide-react';
+import { ArrowRight, Copy, Download, Image as ImageIcon } from 'lucide-react';
 import { PageShell, Container } from '../../components/chrome/PageShell';
 import { OSWindow } from '../../components/ui/OSWindow';
 import { Pill } from '../../components/ui/Pill';
 import { Segmented } from '../../components/ui/Field';
 import { usePageTitle } from '../../lib/hooks';
 import { cn, downloadBlob } from '../../lib/utils';
+import { useResponsiveCanvas } from '../../hooks/useResponsiveCanvas';
 
 /* ─────────────────────────────────────────────────────────────
    Tool 04 — Shots & Mockup Stage (real Canvas2D mockups)
@@ -49,6 +50,7 @@ export function MockupStagePage() {
   const [tiltY, setTiltY] = useState(-6);
   const [shadow, setShadow] = useState<'none' | 'hard' | 'soft'>('hard');
   const [aspect, setAspect] = useState<'16:9' | '4:3' | '1:1' | '9:16'>('16:9');
+  const [dropped, setDropped] = useState<File | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sourceRef = useRef<HTMLImageElement | null>(null);
   const rafRef = useRef(0);
@@ -57,151 +59,225 @@ export function MockupStagePage() {
   const frame = FRAMES.find((item) => item.id === frameId) ?? FRAMES[0];
   const backdrop = BACKDROPS.find((item) => item.id === backdropId) ?? BACKDROPS[0];
 
+  // Responsive full-bleed canvas.
+  const { containerRef, canvasRef: responsiveCanvasRef, width, height, dpr } = useResponsiveCanvas(
+    (w, h, d) => {
+      const cssW = w / d;
+      const cssH = h / d;
+      draw(cssW, cssH);
+    },
+  );
+
+  const activeCanvasRef = responsiveCanvasRef.current ?? canvasRef.current;
+
+  const [, forceUpdate] = useState(0);
+  const draw = useCallback(
+    (cssW: number, cssH: number) => {
+      const canvas = activeCanvasRef;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d')!;
+      const d = window.devicePixelRatio || 1;
+      canvas.width = Math.max(200, Math.round(cssW * d));
+      canvas.height = Math.max(200, Math.round(cssH * d));
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+      ctx.clearRect(0, 0, cssW, cssH);
+
+      // Backdrop
+      ctx.fillStyle = backdrop.css;
+      ctx.fillRect(0, 0, cssW, cssH);
+
+      // Dot grid extra for lilac
+      if (backdropId === 'lilac') {
+        ctx.strokeStyle = 'rgba(26, 13, 46, 0.15)';
+        ctx.lineWidth = 1;
+        for (let x = 0; x < cssW; x += 24) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, cssH);
+          ctx.stroke();
+        }
+        for (let y = 0; y < cssH; y += 24) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(cssW, y);
+          ctx.stroke();
+        }
+      }
+
+      const source = sourceRef.current;
+      if (!source) {
+        forceUpdate(f => f + 1);
+        return;
+      }
+
+      // Compute mockup area
+      const [arW, arH] = aspect.split(':').map(Number);
+      const ar = arW / arH;
+      const maxW = cssW - padding * 2;
+      const maxH = cssH - padding * 2;
+      let boxW = maxW;
+      let boxH = maxW / ar;
+      if (boxH > maxH) {
+        boxH = maxH;
+        boxW = maxH * ar;
+      }
+      const bx = (cssW - boxW) / 2;
+      const by = (cssH - boxH) / 2;
+
+      // Shadow
+      if (shadow === 'hard') {
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+        ctx.beginPath();
+        ctx.roundRect(bx + 6, by + 6, boxW, boxH, radius);
+        ctx.fill();
+      } else if (shadow === 'soft') {
+        const grad = ctx.createRadialGradient(bx + boxW / 2, by + boxH / 2, 0, bx + boxW / 2, by + boxH / 2, boxW);
+        grad.addColorStop(0, 'rgba(0,0,0,0.35)');
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(bx - boxW * 0.5, by - boxH * 0.5, boxW * 2, boxH * 2);
+      }
+
+      // Frame
+      ctx.save();
+      ctx.translate(bx, by);
+      if (frameId === 'tilt') {
+        ctx.translate(boxW / 2, boxH / 2);
+        ctx.rotate((tiltX * Math.PI) / 180);
+        ctx.rotate((tiltY * Math.PI) / 180);
+        ctx.translate(-boxW / 2, -boxH / 2);
+      }
+
+      // Window frame
+      if (frameId === 'window') {
+        ctx.fillStyle = '#f9f8f4';
+        ctx.fillRect(0, 0, boxW, boxH);
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(0, 0, boxW, boxH);
+        // title bar
+        ctx.fillStyle = '#7bf1a8';
+        ctx.fillRect(0, 0, boxW, 34);
+        ctx.fillStyle = '#000';
+        ctx.font = 'bold 14px monospace';
+        ctx.fillText('mockup.app', 12, 23);
+        ctx.lineWidth = 2;
+        ctx.strokeRect(0, 34, boxW, boxH - 34);
+      } else if (frameId === 'browser') {
+        ctx.fillStyle = '#f4efff';
+        ctx.fillRect(0, 0, boxW, boxH);
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(0, 0, boxW, boxH);
+        ctx.fillStyle = '#7b4dff';
+        ctx.fillRect(0, 0, boxW, 36);
+        ctx.fillStyle = '#000';
+        ctx.font = 'bold 13px monospace';
+        ctx.fillText('nihcas.app', 12, 24);
+      } else if (frameId === 'phone') {
+        const bezel = 42;
+        ctx.fillStyle = '#1a1a1a';
+        ctx.beginPath();
+        ctx.roundRect(0, 0, boxW, boxH, radius + 10);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.roundRect(bezel, bezel, boxW - bezel * 2, boxH - bezel * 2, radius);
+        ctx.fill();
+        ctx.drawImage(source, bezel, bezel, boxW - bezel * 2, boxH - bezel * 2);
+        ctx.restore();
+        forceUpdate(f => f + 1);
+        return;
+      } else {
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, boxW, boxH);
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(0, 0, boxW, boxH);
+      }
+
+      // Content image — occupy most of the frame.
+      ctx.drawImage(source, 34, 34 + (frameId === 'window' ? 0 : 0), boxW - 68, boxH - 68);
+      ctx.restore();
+      forceUpdate(f => f + 1);
+    },
+    [frameId, backdropId, sampleId, padding, radius, tiltX, tiltY, shadow, aspect, sourceRef.current, activeCanvasRef, backdrop.css],
+  );
+
+  // Load sample or dropped image.
   useEffect(() => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
       sourceRef.current = img;
-      void render();
+      const canvas = responsiveCanvasRef.current;
+      if (!canvas) return;
+      const d = window.devicePixelRatio || 1;
+      const cssW = canvas.clientWidth;
+      const cssH = canvas.clientHeight;
+      draw(cssW, cssH);
     };
     img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(sample.svg)}`;
     return () => {};
-  }, [sample.svg]);
+  }, [sample.svg, draw, responsiveCanvasRef]);
 
-  const [, forceUpdate] = useState(0);
-  const render = () => {
-    const canvas = canvasRef.current;
-    if (!canvas || !sourceRef.current) return;
-    const ctx = canvas.getContext('2d')!;
-    const dpr = window.devicePixelRatio || 1;
-    const { width: vw, height: vh } = canvas.getBoundingClientRect();
-    const drawW = Math.max(200, Math.round(vw * dpr));
-    const drawH = Math.max(200, Math.round(vh * dpr));
-    canvas.width = drawW;
-    canvas.height = drawH;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, vw, vh);
+  const handleDrop = useCallback((file: File) => {
+    if (!file.type.startsWith('image/')) return;
+    setDropped(file);
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      sourceRef.current = img;
+      const canvas = responsiveCanvasRef.current;
+      if (!canvas) return;
+      const d = window.devicePixelRatio || 1;
+      const cssW = canvas.clientWidth;
+      const cssH = canvas.clientHeight;
+      draw(cssW, cssH);
+    };
+    img.src = url;
+  }, [draw, responsiveCanvasRef]);
 
-    // Backdrop
-    ctx.fillStyle = backdrop.css;
-    ctx.fillRect(0, 0, vw, vh);
+  const handleDragOver = (event: React.DragEvent) => {
+    event.preventDefault();
+  };
 
-    // Dot grid extra for lilac
-    if (backdropId === 'lilac') {
-      ctx.strokeStyle = 'rgba(26, 13, 46, 0.15)';
-      ctx.lineWidth = 1;
-      for (let x = 0; x < vw; x += 24) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, vh);
-        ctx.stroke();
-      }
-      for (let y = 0; y < vh; y += 24) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(vw, y);
-        ctx.stroke();
-      }
-    }
+  const handleDropEvent = (event: React.DragEvent) => {
+    event.preventDefault();
+    const file = event.dataTransfer.files[0];
+    if (file) handleDrop(file);
+  };
 
-    // Compute mockup area
-    const [arW, arH] = aspect.split(':').map(Number);
-    const ar = arW / arH;
-    const maxW = vw - padding * 2;
-    const maxH = vh - padding * 2;
-    let boxW = maxW;
-    let boxH = maxW / ar;
-    if (boxH > maxH) {
-      boxH = maxH;
-      boxW = maxH * ar;
-    }
-    const bx = (vw - boxW) / 2;
-    const by = (vh - boxH) / 2;
-
-    // Shadow
-    if (shadow === 'hard') {
-      ctx.fillStyle = 'rgba(0,0,0,0.45)';
-      ctx.beginPath();
-      ctx.roundRect(bx + 6, by + 6, boxW, boxH, radius);
-      ctx.fill();
-    } else if (shadow === 'soft') {
-      const grad = ctx.createRadialGradient(bx + boxW / 2, by + boxH / 2, 0, bx + boxW / 2, by + boxH / 2, boxW);
-      grad.addColorStop(0, 'rgba(0,0,0,0.35)');
-      grad.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(bx - boxW * 0.5, by - boxH * 0.5, boxW * 2, boxH * 2);
-    }
-
-    // Frame
-    ctx.save();
-    ctx.translate(bx, by);
-    if (frameId === 'tilt') {
-      ctx.translate(boxW / 2, boxH / 2);
-      ctx.rotate((tiltX * Math.PI) / 180);
-      ctx.rotate((tiltY * Math.PI) / 180);
-      ctx.translate(-boxW / 2, -boxH / 2);
-    }
-
-    // Window frame
-    if (frameId === 'window') {
-      ctx.fillStyle = '#f9f8f4';
-      ctx.fillRect(0, 0, boxW, boxH);
-      ctx.strokeStyle = '#000';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(0, 0, boxW, boxH);
-      // title bar
-      ctx.fillStyle = '#7bf1a8';
-      ctx.fillRect(0, 0, boxW, 34);
-      ctx.fillStyle = '#000';
-      ctx.font = 'bold 14px monospace';
-      ctx.fillText('mockup.app', 12, 23);
-      ctx.lineWidth = 2;
-      ctx.strokeRect(0, 34, boxW, boxH - 34);
-    } else if (frameId === 'browser') {
-      ctx.fillStyle = '#f4efff';
-      ctx.fillRect(0, 0, boxW, boxH);
-      ctx.strokeStyle = '#000';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(0, 0, boxW, boxH);
-      ctx.fillStyle = '#7b4dff';
-      ctx.fillRect(0, 0, boxW, 36);
-      ctx.fillStyle = '#000';
-      ctx.font = 'bold 13px monospace';
-      ctx.fillText('nihcas.app', 12, 24);
-    } else if (frameId === 'phone') {
-      const bezel = 42;
-      ctx.fillStyle = '#1a1a1a';
-      ctx.beginPath();
-      ctx.roundRect(0, 0, boxW, boxH, radius + 10);
-      ctx.fill();
-      ctx.fillStyle = '#fff';
-      ctx.beginPath();
-      ctx.roundRect(bezel, bezel, boxW - bezel * 2, boxH - bezel * 2, radius);
-      ctx.fill();
-      ctx.drawImage(sourceRef.current, bezel, bezel, boxW - bezel * 2, boxH - bezel * 2);
-      ctx.restore();
-      forceUpdate(f => f + 1);
-      return;
-    } else {
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(0, 0, boxW, boxH);
-      ctx.strokeStyle = '#000';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(0, 0, boxW, boxH);
-    }
-
-    // Content image
-    ctx.drawImage(sourceRef.current, 34, 34 + (frameId === 'window' ? 0 : 0), boxW - 68, boxH - 68);
-    ctx.restore();
-    forceUpdate(f => f + 1);
+  const clearImage = () => {
+    setDropped(null);
+    sourceRef.current = null;
+    // reload sample
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      sourceRef.current = img;
+      const canvas = responsiveCanvasRef.current;
+      if (!canvas) return;
+      const d = window.devicePixelRatio || 1;
+      const cssW = canvas.clientWidth;
+      const cssH = canvas.clientHeight;
+      draw(cssW, cssH);
+    };
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(sample.svg)}`;
   };
 
   useEffect(() => {
-    void render();
-  }, [frameId, backdropId, sampleId, padding, radius, tiltX, tiltY, shadow, aspect, sourceRef.current]);
+    const canvas = responsiveCanvasRef.current;
+    if (!canvas || !sourceRef.current) return;
+    const d = window.devicePixelRatio || 1;
+    const cssW = canvas.clientWidth;
+    const cssH = canvas.clientHeight;
+    draw(cssW, cssH);
+  }, [width, height, dpr, draw, responsiveCanvasRef, sourceRef.current]);
 
   const exportPng = () => {
-    const canvas = canvasRef.current;
+    const canvas = responsiveCanvasRef.current;
     if (!canvas) return;
     canvas.toBlob((b) => {
       if (b) downloadBlob(b, `nihcas-mockup-${frameId}.png`);
@@ -227,8 +303,20 @@ export function MockupStagePage() {
 
         <div className="tool-playground">
           <OSWindow title="mockup.stage" titleMeta="CANVAS2D · 4K PNG" tone="yellow" className="tool-stage" noPadding>
-            <div className="mockup-stage">
-              <canvas ref={canvasRef} className="mockup-canvas" aria-label="Mockup preview" />
+            <div className="mockup-stage" onDrop={handleDropEvent} onDragOver={handleDragOver}>
+              <div ref={containerRef} className="mockup-canvas-wrap">
+                <canvas ref={responsiveCanvasRef} className="mockup-canvas" aria-label="Mockup preview" />
+              </div>
+              {dropped && (
+                <button
+                  type="button"
+                  className="mockup-stage__clear"
+                  title="Remove uploaded image"
+                  onClick={clearImage}
+                >
+                  ✕
+                </button>
+              )}
             </div>
           </OSWindow>
 
@@ -236,7 +324,7 @@ export function MockupStagePage() {
             <div className="panel-section">
               <h3 className="panel-section__title">
                 <span>SAMPLE</span>
-                <small>BUILT-IN ARTWORKS</small>
+                <small>BUILT-IN ARTWORKS + DROP YOUR OWN</small>
               </h3>
               <div className="chip-row" role="group" aria-label="Samples">
                 {SAMPLES.map((item) => (
@@ -245,12 +333,16 @@ export function MockupStagePage() {
                     type="button"
                     className={cn('chip', sampleId === item.id && 'is-active')}
                     aria-pressed={sampleId === item.id}
-                    onClick={() => setSampleId(item.id)}
+                    onClick={() => {
+                      setSampleId(item.id);
+                      setDropped(null);
+                    }}
                   >
                     {item.name}
                   </button>
                 ))}
               </div>
+              <p className="panel-note">Drag any PNG/JPG/WebP straight onto the stage — processed 100% locally.</p>
             </div>
             <div className="panel-section">
               <h3 className="panel-section__title">
@@ -395,6 +487,20 @@ export function MockupStagePage() {
               />
               <button type="button" className="btn btn--primary btn--block" onClick={exportPng}>
                 <ImageIcon size={14} aria-hidden="true" /> EXPORT 4K PNG
+              </button>
+              <button type="button" className="btn btn--mint btn--block" onClick={() => {
+                const canvas = responsiveCanvasRef.current;
+                if (!canvas) return;
+                canvas.toBlob(async (b) => {
+                  if (!b) return;
+                  try {
+                    await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]);
+                  } catch {
+                    // best effort
+                  }
+                }, 'image/png');
+              }}>
+                <Copy size={14} aria-hidden="true" /> COPY PNG
               </button>
             </div>
           </OSWindow>

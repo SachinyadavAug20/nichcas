@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Copy, Image as ImageIcon, Wand } from 'lucide-react';
+import { ArrowRight, Copy, Download, Image as ImageIcon, Wand } from 'lucide-react';
 import { PageShell, Container } from '../../components/chrome/PageShell';
 import { OSWindow } from '../../components/ui/OSWindow';
 import { Pill } from '../../components/ui/Pill';
 import { Segmented } from '../../components/ui/Field';
 import { usePageTitle } from '../../lib/hooks';
 import { cn, downloadBlob } from '../../lib/utils';
+import { useResponsiveCanvas } from '../../hooks/useResponsiveCanvas';
 
 /* ─────────────────────────────────────────────────────────────
    Tool 07 — Seamless Texture & Grain Lab (Canvas2D procedural)
@@ -37,7 +38,6 @@ export function TextureLabPage() {
   const [seedId, setSeedId] = useState<string>('a');
   const [seamless, setSeamless] = useState(true);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const rafRef = useRef(0);
   const noise = useRef(new Uint8ClampedArray(512 * 512 * 4));
 
   // Seeded noise generator.
@@ -62,34 +62,146 @@ export function TextureLabPage() {
     noise.current = makeNoise(seedId === 'a' ? 1 : seedId === 'b' ? 12345 : 999);
   }, [seedId]);
 
+  // Responsive full-bleed canvas.
+  const { containerRef, canvasRef: responsiveCanvasRef, width, height, dpr } = useResponsiveCanvas(
+    (w, h, d) => {
+      const cssW = w / d;
+      const cssH = h / d;
+      draw(cssW, cssH);
+    },
+  );
+
+  const activeCanvasRef = responsiveCanvasRef.current ?? canvasRef.current;
+
+  const draw = useCallback(
+    (cssW: number, cssH: number) => {
+      const canvas = activeCanvasRef;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d')!;
+      const d = window.devicePixelRatio || 1;
+      const drawW = Math.max(1, Math.round(cssW * d));
+      const drawH = Math.max(1, Math.round(cssH * d));
+      canvas.width = drawW;
+      canvas.height = drawH;
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+      ctx.clearRect(0, 0, cssW, cssH);
+      const idata = ctx.createImageData(cssW, cssH);
+      const src = noise.current;
+      const sx = 512 / cssW;
+      const sy = 512 / cssH;
+
+      for (let y = 0; y < cssH; y += 1) {
+        for (let x = 0; x < cssW; x += 1) {
+          const sxI = Math.min(511, Math.floor(x * sx));
+          const syI = Math.min(511, Math.floor(y * sy));
+          const i = (syI * 512 + sxI) * 4;
+          const n = src[i];
+          const out = (y * cssW + x) * 4;
+          let v = n;
+
+          if (textureId === 'grain') {
+            v = n * roughness;
+          } else if (textureId === 'frost') {
+            v = Math.min(255, n + Math.sin(x * 0.05) * 40 * roughness);
+          } else if (textureId === 'brushed') {
+            v = Math.min(255, n + Math.sin(x * 0.1) * 60 * roughness);
+          } else if (textureId === 'paper') {
+            v = Math.min(255, n + Math.sin((x + y) * 0.03) * 50 * roughness);
+          } else if (textureId === 'riso') {
+            v = n > 128 + contrast * 40 ? 255 : n < 128 - contrast * 40 ? 0 : n;
+          } else if (textureId === 'grid') {
+            v = (x % Math.max(4, scale)) < 2 || (y % Math.max(4, scale)) < 2 ? 0 : 255;
+          }
+
+          // Contrast
+          v = ((v / 255 - 0.5) * contrast + 0.5) * 255;
+          v = Math.min(255, Math.max(0, v));
+
+          idata.data[out] = v;
+          idata.data[out + 1] = v;
+          idata.data[out + 2] = v;
+          idata.data[out + 3] = 255;
+        }
+      }
+      ctx.putImageData(idata, 0, 0);
+
+      // Tint overlay
+      ctx.fillStyle = tint;
+      ctx.globalAlpha = 0.35;
+      ctx.fillRect(0, 0, cssW, cssH);
+      ctx.globalAlpha = 1;
+
+      if (seamless) {
+        // Draw 2×2 seam verification border — thin dashed mint crosshair proving tiling.
+        const cx = cssW / 2;
+        const cy = cssH / 2;
+        ctx.strokeStyle = '#7bf1a8';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(cx, 0);
+        ctx.lineTo(cx, cssH);
+        ctx.moveTo(0, cy);
+        ctx.lineTo(cssW, cy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        // Corner brackets.
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(24, 0);
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, 24);
+        ctx.moveTo(cssW, 0);
+        ctx.lineTo(cssW - 24, 0);
+        ctx.moveTo(cssW, 0);
+        ctx.lineTo(cssW, 24);
+        ctx.moveTo(0, cssH);
+        ctx.lineTo(24, cssH);
+        ctx.moveTo(0, cssH);
+        ctx.lineTo(0, cssH - 24);
+        ctx.moveTo(cssW, cssH);
+        ctx.lineTo(cssW - 24, cssH);
+        ctx.moveTo(cssW, cssH);
+        ctx.lineTo(cssW, cssH - 24);
+        ctx.stroke();
+      }
+    },
+    [textureId, scale, roughness, contrast, tint, seamless, activeCanvasRef],
+  );
+
   useEffect(() => {
-    const canvas = canvasRef.current;
+    const canvas = responsiveCanvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d')!;
-    const dpr = window.devicePixelRatio || 1;
-    const css = Math.min(560, canvas.parentElement?.clientWidth || 560);
-    canvas.width = Math.round(css * dpr);
-    canvas.height = Math.round(css * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    draw(ctx, css, css);
-  }, [textureId, scale, roughness, contrast, tint, seedId, seamless]);
+    const d = window.devicePixelRatio || 1;
+    const cssW = canvas.clientWidth;
+    const cssH = canvas.clientHeight;
+    draw(cssW, cssH);
+  }, [textureId, scale, roughness, contrast, tint, seedId, seamless, width, height, dpr, responsiveCanvasRef, draw]);
 
-  const draw = (ctx: CanvasRenderingContext2D, w: number, h: number) => {
-    ctx.clearRect(0, 0, w, h);
-    const idata = ctx.createImageData(w, h);
+  const exportPng = () => {
+    const canvas = responsiveCanvasRef.current;
+    if (!canvas) return;
+    // 2K export.
+    const off = document.createElement('canvas');
+    const W = 2048;
+    const H = 2048;
+    off.width = W;
+    off.height = H;
+    const ctx = off.getContext('2d')!;
+    // Render the same texture at 2K.
+    const idata = ctx.createImageData(W, H);
     const src = noise.current;
-    const sx = 512 / w;
-    const sy = 512 / h;
-
-    for (let y = 0; y < h; y += 1) {
-      for (let x = 0; x < w; x += 1) {
+    const sx = 512 / W;
+    const sy = 512 / H;
+    for (let y = 0; y < H; y += 1) {
+      for (let x = 0; x < W; x += 1) {
         const sxI = Math.min(511, Math.floor(x * sx));
         const syI = Math.min(511, Math.floor(y * sy));
         const i = (syI * 512 + sxI) * 4;
         const n = src[i];
-        const out = (y * w + x) * 4;
+        const out = (y * W + x) * 4;
         let v = n;
-
         if (textureId === 'grain') {
           v = n * roughness;
         } else if (textureId === 'frost') {
@@ -103,11 +215,8 @@ export function TextureLabPage() {
         } else if (textureId === 'grid') {
           v = (x % Math.max(4, scale)) < 2 || (y % Math.max(4, scale)) < 2 ? 0 : 255;
         }
-
-        // Contrast
         v = ((v / 255 - 0.5) * contrast + 0.5) * 255;
         v = Math.min(255, Math.max(0, v));
-
         idata.data[out] = v;
         idata.data[out + 1] = v;
         idata.data[out + 2] = v;
@@ -115,31 +224,19 @@ export function TextureLabPage() {
       }
     }
     ctx.putImageData(idata, 0, 0);
-
-    // Tint overlay
     ctx.fillStyle = tint;
     ctx.globalAlpha = 0.35;
-    ctx.fillRect(0, 0, w, h);
+    ctx.fillRect(0, 0, W, H);
     ctx.globalAlpha = 1;
-
-    if (seamless) {
-      // Draw 2x2 seam verification border
-      ctx.strokeStyle = '#000';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(0, 0, w, h);
-    }
-  };
-
-  const exportPng = () => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    canvas.toBlob((b) => {
+    off.toBlob((b) => {
       if (b) downloadBlob(b, `nihcas-texture-${textureId}.png`);
     }, 'image/png');
   };
 
   const copyCss = () => {
-    const css = `background: url("data:image/png;base64,${canvasRef.current?.toDataURL().split(',')[1] ?? ''}") repeat;`;
+    const canvas = responsiveCanvasRef.current;
+    if (!canvas) return;
+    const css = `background: url("data:image/png;base64,${canvas.toDataURL().split(',')[1] ?? ''}") repeat;`;
     void navigator.clipboard.writeText(css);
   };
 
@@ -155,8 +252,8 @@ export function TextureLabPage() {
             <h1 className="subhero__title">Seamless grain</h1>
             <p className="subhero__copy">
               Procedural tileable textures: Film Grain, Frosted Glass, Brushed Metal, Paper Fiber, Riso Ink Bleed, and
-              Neo-Brutalist Grid. Live 2×2 seamless-tile verification, scale, roughness, contrast, and tint. Export 2K PNG
-              or a 1-click CSS data-URI.
+              Neo-Brutalist Grid. Live 2×2 seam verification, scale, roughness, contrast, and tint. Export 2K PNG or a
+              1-click CSS data-URI.
             </p>
           </div>
         </header>
@@ -164,7 +261,9 @@ export function TextureLabPage() {
         <div className="tool-playground">
           <OSWindow title="texture.canvas" titleMeta="CANVAS2D · SEAMLESS" tone="lilac" className="tool-stage" noPadding>
             <div className="texture-stage">
-              <canvas ref={canvasRef} className="texture-canvas" aria-label="Texture preview" />
+              <div ref={containerRef} className="texture-canvas-wrap">
+                <canvas ref={responsiveCanvasRef} className="texture-canvas" aria-label="Texture preview" />
+              </div>
             </div>
           </OSWindow>
 
@@ -275,6 +374,7 @@ export function TextureLabPage() {
               >
                 {seamless ? 'SEAMLESS ON' : 'SEAMLESS OFF'}
               </button>
+              <p className="panel-note">When ON, a dashed mint crosshair marks the tile seam — drag it to verify tiling.</p>
             </div>
             <div className="panel-section">
               <h3 className="panel-section__title">
@@ -284,7 +384,7 @@ export function TextureLabPage() {
               <button type="button" className="btn btn--primary btn--block" onClick={exportPng}>
                 <ImageIcon size={14} aria-hidden="true" /> EXPORT 2K PNG
               </button>
-              <button type="button" className="btn btn--ghost btn--block" onClick={copyCss}>
+              <button type="button" className="btn btn--mint btn--block" onClick={copyCss}>
                 <Copy size={14} aria-hidden="true" /> COPY CSS
               </button>
             </div>

@@ -1,0 +1,71 @@
+<svg width="1200" height="150" viewBox="0 0 1200 150" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1200" height="150" fill="#F9F8F4" stroke="#000" stroke-width="2"/>
+
+  <defs>
+    <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">
+      <feOffset dx="4" dy="4" result="off"/>
+      <feFlood flood-color="#000" flood-opacity="1" result="color"/>
+      <feComposite in="off" in2="color" operator="in" result="shadow"/>
+      <feMerge>
+        <feMergeNode in="shadow"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <g font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <!-- Swatch 1: Lilac Canvas -->
+    <g transform="translate(60, 20)">
+      <rect x="0" y="0" width="150" height="110" fill="#E6DCFA" stroke="#000" stroke-width="2" filter="url(#shadow)"/>
+      <rect x="0" y="0" width="150" height="34" fill="#D4C4E8" stroke="#000" stroke-width="2"/>
+      <text x="10" y="24" font-size="15" font-weight="900" fill="#000">LILAC CANVAS</text>
+      <text x="10" y="46" font-size="13" font-weight="700" fill="#000">#E6DCFA</text>
+      <text x="10" y="86" font-size="12" fill="#1A0D2E">Canvas background</text>
+    </g>
+
+    <!-- Swatch 2: OS 9 Mint -->
+    <g transform="translate(240, 20)">
+      <rect x="0" y="0" width="150" height="110" fill="#7BF1A8" stroke="#000" stroke-width="2" filter="url(#shadow)"/>
+      <rect x="0" y="0" width="150" height="34" fill="#6EE08E" stroke="#000" stroke-width="2"/>
+      <text x="10" y="24" font-size="15" font-weight="900" fill="#000">OS 9 MINT</text>
+      <text x="10" y="46" font-size="13" font-weight="700" fill="#000">#7BF1A8</text>
+      <text x="10" y="86" font-size="12" fill="#1A0D2E">Window titlebar</text>
+    </g>
+
+    <!-- Swatch 3: Cream Window -->
+    <g transform="translate(420, 20)">
+      <rect x="0" y="0" width="150" height="110" fill="#F9F8F4" stroke="#000" stroke-width="2" filter="url(#shadow)"/>
+      <rect x="0" y="0" width="150" height="34" fill="#E8E6DC" stroke="#000" stroke-width="2"/>
+      <text x="10" y="24" font-size="15" font-weight="900" fill="#000">CREAM WINDOW</text>
+      <text x="10" y="46" font-size="13" font-weight="700" fill="#000">#F9F8F4</text>
+      <text x="10" y="86" font-size="12" fill="#1A0D2E">Window body</text>
+    </g>
+
+    <!-- Swatch 4: 3D Stage -->
+    <g transform="translate(600, 20)">
+      <rect x="0" y="0" width="150" height="110" fill="#1A0D2E" stroke="#000" stroke-width="2" filter="url(#shadow)"/>
+      <rect x="0" y="0" width="150" height="34" fill="#2A1545" stroke="#000" stroke-width="2"/>
+      <text x="10" y="24" font-size="15" font-weight="900" fill="#000">3D STAGE</text>
+      <text x="10" y="46" font-size="13" font-weight="700" fill="#000">#1A0D2E</text>
+      <text x="10" y="86" font-size="12" fill="#1A0D2E">WebGL stage</text>
+    </g>
+
+    <!-- Swatch 5: CTA Yellow -->
+    <g transform="translate(780, 20)">
+      <rect x="0" y="0" width="150" height="110" fill="#FFE500" stroke="#000" stroke-width="2" filter="url(#shadow)"/>
+      <rect x="0" y="0" width="150" height="34" fill="#E6CF00" stroke="#000" stroke-width="2"/>
+      <text x="10" y="24" font-size="15" font-weight="900" fill="#000">CTA YELLOW</text>
+      <text x="10" y="46" font-size="13" font-weight="700" fill="#000">#FFE500</text>
+      <text x="10" y="86" font-size="12" fill="#1A0D2E">CTAs / accents</text>
+    </g>
+
+    <!-- Swatch 6: Bubblegum -->
+    <g transform="translate(960, 20)">
+      <rect x="0" y="0" width="150" height="110" fill="#FF7EB6" stroke="#000" stroke-width="2" filter="url(#shadow)"/>
+      <rect x="0" y="0" width="150" height="34" fill="#EC7BA3" stroke="#000" stroke-width="2"/>
+      <text x="10" y="24" font-size="15" font-weight="900" fill="#000">BUBBLEGUM</text>
+      <text x="10" y="46" font-size="13" font-weight="700" fill="#000">#FF7EB6</text>
+      <text x="10" y="86" font-size="12" fill="#1A0D26">Accent bubble</text>
+    </g>
+  </g>
+</svg>

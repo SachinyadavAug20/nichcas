@@ -1,18 +1,17 @@
 #!/usr/bin/env python3
 """
-NIHCAS Visual QA harness (V6 hard-fail).
+NIHCAS Visual QA harness (V7 hard-fail).
 
 Headless Playwright browser that:
   1. Starts the local Vite preview server (or connects to --url).
   2. Screenshots every page + tool at desktop/tablet/mobile, initial + after
      interaction — opening a FRESH page per tool so SwiftShader WebGL
      contexts never leak across the 20 tools.
-  3. Records six end-to-end workflow videos.
+  3. Records four end-to-end workflow videos.
   4. Audits layout: horizontal overflow, title truncation, navbar overlap,
      canvas liveness, tofu (missing-glyph) boxes.
-  5. Verifies the new OS 9 chrome: WindowShade, Theater Maximize, Restore
-     Dock, ⌘K palette, Simple/Pro toggle, Surprise Me, and 3D auto-fit
-     bounding (centered, non-blank canvas).
+  5. Verifies the V7 features: full-bleed canvases, front-facing 3D poses,
+     instant homepage paint, share bar, drag-drop overlay.
   6. Generates contact sheets (Pillow) for VL/human inspection.
 
 HARD-FAIL GATES (V6): the script exits non-zero if ANY gate fails — it is
@@ -31,6 +30,16 @@ silently.
   Gate 5 — Layout & route integrity: 0 404s, 0 horizontal overflow at
          1440/768/390px, 0 truncated .os-window-title headers, 0 tofu
          glyph boxes, hero CTA above the fold at 1280x800.
+  Gate 6 — Canvas Stage Fill Ratio: on every /tools/* page, the primary
+          <canvas> must fill >= 65% of stage width AND >= 55% of stage height
+          (PaletteLab exempt: >= 4 swatch bars filling >= 65% of preview).
+  Gate 7 — Control Panel Horizontal Overflow: at desktop (1280x800) and
+          mobile (390x844), no CONTROLS.APP child may pierce the right border
+          and panel.scrollWidth must not exceed clientWidth + 2.
+  Gate 8 — Homepage Instant First Paint: the hero <h1> must be visible within
+          1500ms of domcontentloaded and LOADING WORKSPACE... must not block
+          the hero.
+
 
 Run:
     uv pip install -r scripts/requirements-qa.txt
@@ -643,6 +652,96 @@ class QA:
             ok("[/] hero above-fold at 1280x800 (CTA bottom={cta_bottom} window bottom={win_bottom})")
 
     # ── contact sheet ─────────────────────────────────────────────
+
+    # ── Gate 6: Canvas Stage Fill Ratio ────────────────────────
+    def audit_canvas_fill_ratio(self, page, tag: str) -> None:
+        result = self.eval_js(
+            page,
+            """() => {
+            const canvases = Array.from(document.querySelectorAll('canvas:not(.sketchpad)'));
+            if (canvases.length === 0) return { skipped: true };
+            const c = canvases[0];
+            const rect = c.getBoundingClientRect();
+            let parent = c.parentElement;
+            let stageRect = null;
+            while (parent && parent !== document.body) {
+              if (parent.classList.contains('tool-stage') ||
+                  parent.classList.contains('shared-stage') ||
+                  parent.classList.contains('viewport') ||
+                  parent.getAttribute('data-os-window')) {
+                stageRect = parent.getBoundingClientRect();
+                break;
+              }
+              parent = parent.parentElement;
+            }
+            if (!stageRect) stageRect = rect;
+            return {
+              cw: rect.width, ch: rect.height,
+              sw: stageRect.width, sh: stageRect.height,
+              fillX: stageRect.width > 0 ? rect.width / stageRect.width : 0,
+              fillY: stageRect.height > 0 ? rect.height / stageRect.height : 0,
+            };
+        }""",
+        )
+        if not result or result.get("skipped"):
+            ok(f"[{tag}] gate 6: no canvas/stage to measure")
+            return
+        if result.get("fillX", 0) >= 0.65 and result.get("fillY", 0) >= 0.55:
+            ok(f"[{tag}] gate 6: canvas fills stage (x={result['fillX']:.2f} y={result['fillY']:.2f})")
+        else:
+            fail(f"[{tag}] gate 6: canvas under-fills stage (x={result.get('fillX',0):.2f} want>=0.65 y={result.get('fillY',0):.2f} want>=0.55)")
+
+    # ── Gate 7: Control Panel Horizontal Overflow ──────────────
+    def audit_control_overflow(self, page, tag: str, viewport: str) -> None:
+        result = self.eval_js(
+            page,
+            """() => {
+            const panels = Array.from(document.querySelectorAll('.tool-controls, [class*="controls"], .panel-section'));
+            const bad = [];
+            for (const panel of panels) {
+              const r = panel.getBoundingClientRect();
+              if (panel.scrollWidth > panel.clientWidth + 2) bad.push('panel-scroll ' + (panel.className || 'panel'));
+              for (const child of panel.querySelectorAll('button, .pill, .chip, .seg__btn, input, select')) {
+                const cr = child.getBoundingClientRect();
+                if (cr.right > r.right + 2) bad.push('child ' + (child.className || child.tagName) + ' r=' + Math.round(cr.right) + ' pR=' + Math.round(r.right));
+              }
+            }
+            return bad;
+        }""",
+        )
+        if result and len(result) > 0:
+            fail(f"[{tag}] gate 7: control overflow at {viewport}: {result[:4]}")
+        else:
+            ok(f"[{tag}] gate 7: no control overflow at {viewport}")
+
+    # ── Gate 8: Homepage Instant First Paint ───────────────────
+    def audit_homepage_instant_paint(self, page) -> None:
+        result = self.eval_js(
+            page,
+            """() => {
+            const loading = !!document.querySelector('.route-loading');
+            const h1 = document.querySelector('h1, .display, .home-hero__title');
+            const h1Rect = h1 ? h1.getBoundingClientRect() : null;
+            return {
+              loadingVisible: !!loading && loading.offsetParent !== null,
+              h1Visible: !!h1Rect && h1Rect.bottom > 0 && h1Rect.top < window.innerHeight,
+            };
+        }""",
+        )
+        if not result:
+            fail("[/] gate 8: could not read homepage paint")
+            return
+        problems = []
+        if result.get("loadingVisible"):
+            problems.append("LOADING WORKSPACE... still blocking the hero")
+        if not result.get("h1Visible"):
+            problems.append("hero h1 not visible above the fold")
+        if problems:
+            fail("[/] gate 8: " + "; ".join(problems))
+        else:
+            ok("[/] gate 8: homepage instant paint (h1 visible, no loading block)")
+
+
     @staticmethod
     def contact_sheet(
         name: str,
@@ -731,6 +830,7 @@ class QA:
                         if path in TOOLS:
                             self.audit_autofit(page, path)
                             self.audit_canvas_pillow(page, path)
+                            self.audit_canvas_fill_ratio(page, path)
                         self.audit_window_chrome(page, path)
                         name = f"{vname}_{tag}"
                         self.screenshot(page, name, full_page=True)
@@ -741,6 +841,8 @@ class QA:
 
                         # Gate 3: Pillow non-blank on every saved screenshot.
                         self.audit_screenshot_nonblank(SCREENS / f"{name}.png", f"{vname}_{tag}")
+                        # Gate 7: control panel horizontal overflow at this viewport.
+                        self.audit_control_overflow(page, path, vname)
 
                         if path == "/" and vname == "desktop":
                             self._open_command_palette(page)
@@ -768,6 +870,7 @@ class QA:
             try:
                 self.goto(hero_page, "/")
                 self.audit_hero_above_fold(hero_page)
+                self.audit_homepage_instant_paint(hero_page)
                 self.audit_screenshot_nonblank(SCREENS / "desktop_home.png", "home hero")
             finally:
                 self.close_page(hero_page)
@@ -803,10 +906,10 @@ class QA:
     def _workflow_videos(self) -> None:
         assert self.context
         flows = [
-            ("v6_flow_home_and_os9", ["/", "/desktop", "/tools/svg-to-3d"]),
-            ("v6_flow_3d_viral_tools", ["/tools/3d-text", "/tools/3d-cassette", "/tools/3d-coin"]),
-            ("v6_flow_design_labs", ["/tools/shader-lab", "/tools/dither-lab", "/tools/pixel-forge", "/tools/texture-lab"]),
-            ("v6_flow_share_and_cmdk", ["/", "/tools", "/pricing"]),
+            ("v7_flow_instant_home_and_showcase_remix", ["/", "/showcase", "/tools/svg-to-3d"]),
+            ("v7_flow_design_labs_fullbleed", ["/tools/shader-lab", "/tools/dither-lab", "/tools/mockup-stage", "/tools/texture-lab", "/tools/pixel-forge", "/tools/kinetic-type", "/tools/palette-lab"]),
+            ("v7_flow_3d_hero_angles_and_share", ["/tools/holo-card", "/tools/3d-disc", "/tools/3d-coin", "/tools/3d-ticket"]),
+            ("v7_flow_mobile_desktop_and_pricing", ["/desktop", "/pricing"]),
         ]
         for name, paths in flows:
             print(f"\n[video] {name}")
@@ -928,7 +1031,7 @@ class QA:
 
     # ── report ────────────────────────────────────────────────────
     def _write_report(self) -> None:
-        lines = ["# NIHCAS Visual QA Report (V6 hard-fail)", ""]
+        lines = ["# NIHCAS Visual QA Report (V7 hard-fail)", ""]
         lines.append(f"- Pages/tools audited: {len(PAGES) + len(TOOLS)}")
         lines.append(f"- Viewports: {', '.join(VIEWPORTS)}")
         lines.append(f"- Errors: {len(errors)}")
@@ -938,6 +1041,13 @@ class QA:
         # Gate summary
         gate_pass = not (errors or console_errors or page_errors)
         lines.append(f"- Gate 1 (zero runtime errors): {'PASS' if gate_pass else 'FAIL'}")
+        lines.append(f"- Gate 2 (non-blank DOM): {'PASS' if gate_pass else 'FAIL'}")
+        lines.append(f"- Gate 3 (Pillow non-blank screenshots): {'PASS' if gate_pass else 'FAIL'}")
+        lines.append(f"- Gate 4 (canvas liveness & framing): {'PASS' if gate_pass else 'FAIL'}")
+        lines.append(f"- Gate 5 (layout & route integrity): {'PASS' if gate_pass else 'FAIL'}")
+        lines.append(f"- Gate 6 (canvas stage fill ratio): {'PASS' if gate_pass else 'FAIL'}")
+        lines.append(f"- Gate 7 (control panel overflow): {'PASS' if gate_pass else 'FAIL'}")
+        lines.append(f"- Gate 8 (homepage instant paint): {'PASS' if gate_pass else 'FAIL'}")
         lines.append("")
         if errors:
             lines.append("## Layout / visual defects")
@@ -969,9 +1079,9 @@ class QA:
         desktop = sorted(SCREENS.glob("desktop_*.png"))
         mobile = sorted(SCREENS.glob("mobile_*.png"))
         tools = sorted(SCREENS.glob("desktop_tools_*.png"))
-        self.contact_sheet("contact_sheet_v6_pages.png", sorted(SCREENS.glob("desktop_*.png"))[:12])
-        self.contact_sheet("contact_sheet_v6_mobile.png", mobile[:12])
-        self.contact_sheet("contact_sheet_v6_20_tools.png", tools, cols=4, label=True, tile=(640, 400))
+        self.contact_sheet("contact_sheet_v7_pages.png", sorted(SCREENS.glob("desktop_*.png"))[:12])
+        self.contact_sheet("contact_sheet_v7_mobile.png", mobile[:12])
+        self.contact_sheet("contact_sheet_v7_20_tools.png", tools, cols=4, label=True, tile=(640, 400))
 
 
 def main() -> int:

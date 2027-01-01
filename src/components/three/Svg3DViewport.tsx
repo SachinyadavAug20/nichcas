@@ -200,7 +200,7 @@ export function Svg3DViewport({
       <canvas ref={canvasRef} className="viewport__canvas" aria-label={ariaLabel} role="img" />
       {guide !== 'none' && (
         <div className="viewport__guide" style={guideStyle} aria-hidden="true">
-          <span className="stage-safe-pill bg-black/85 text-[#7BF1A8] border border-white/25 px-2.5 py-0.5 font-mono text-[11px]">
+          <span className="stage-safe-pill bg-[#140a24]/85 text-[#7BF1A8] border border-[#7BF1A8]/60 font-bold px-2.5 py-0.5 font-mono text-[11px]">
             {guide} SAFE FRAME
           </span>
         </div>

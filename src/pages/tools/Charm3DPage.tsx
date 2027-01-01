@@ -332,6 +332,8 @@ export function Charm3DPage() {
                 camera={camera}
                 guide="1:1"
                 baseName={base}
+                spinMode="pendulum"
+                initialRotation={[0.12, -0.26, 0]}
                 onReady={handleReady}
               />
             </div>

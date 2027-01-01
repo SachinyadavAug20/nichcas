@@ -8,8 +8,7 @@ import { ScrollToTop } from './lib/hooks';
 import { AppErrorBoundary } from './components/ui/AppErrorBoundary';
 import { usePreferences } from './store/usePreferences';
 import { seedCustomPresets, seedExports, seedProjects } from './lib/db';
-
-const HomePage = lazy(() => import('./pages/Home').then((m) => ({ default: m.HomePage })));
+import { HomePage } from './pages/Home';
 const FeaturesPage = lazy(() => import('./pages/marketing/Features').then((m) => ({ default: m.FeaturesPage })));
 const PricingPage = lazy(() => import('./pages/marketing/Pricing').then((m) => ({ default: m.PricingPage })));
 const ComparePage = lazy(() => import('./pages/marketing/Compare').then((m) => ({ default: m.ComparePage })));

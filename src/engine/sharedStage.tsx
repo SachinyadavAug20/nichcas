@@ -40,6 +40,10 @@ export interface SharedStageProps {
   baseName?: string;
   onReady?: (api: SharedStageApi) => void;
   className?: string;
+  /** Initial rotation [x, y, z] in radians applied on mount (front-facing objects use a slight 3/4 pose). */
+  initialRotation?: [number, number, number];
+  /** Spin mode: 'turntable' (full 360), 'pendulum' (gentle ±24° sway for front-facing objects), 'gentle-hero' (subtle drift). */
+  spinMode?: 'turntable' | 'pendulum' | 'gentle-hero';
 }
 
 export interface SharedStageApi {
@@ -52,6 +56,8 @@ export interface SharedStageApi {
   resetCamera: () => void;
   setPlaying: (playing: boolean) => void;
   setBackdrop: (backdrop: StudioBackdrop) => void;
+  setSpinMode: (spinMode: SharedStageProps['spinMode']) => void;
+  setInitialRotation: (initialRotation: SharedStageProps['initialRotation']) => void;
   readonly canvas: HTMLCanvasElement;
 }
 
@@ -296,6 +302,8 @@ export function SharedStage({
   baseName = 'nihcas',
   onReady,
   className,
+  spinMode,
+  initialRotation,
 }: SharedStageProps) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -306,12 +314,20 @@ export function SharedStage({
   buildRef.current = build;
   const [playing, setPlaying] = useState(motion.playing);
   const [stageBackdrop, setStageBackdrop] = useState<StudioBackdrop>(backdrop);
+  const [stageSpinMode, setStageSpinMode] = useState<SharedStageProps['spinMode']>(spinMode);
+  const [stageInitialRotation, setStageInitialRotation] = useState<SharedStageProps['initialRotation']>(initialRotation);
   useEffect(() => {
     setPlaying(motion.playing);
   }, [motion.playing]);
   useEffect(() => {
     setStageBackdrop(backdrop);
   }, [backdrop]);
+  useEffect(() => {
+    setStageSpinMode(spinMode);
+  }, [spinMode]);
+  useEffect(() => {
+    setStageInitialRotation(initialRotation);
+  }, [initialRotation]);
   const propsRef = useRef<{
     materialId: string;
     tuning: MaterialTuning | undefined;
@@ -322,7 +338,9 @@ export function SharedStage({
     baseName: string;
     flip: boolean;
     backdrop: StudioBackdrop;
-  }>({ materialId, tuning, lighting, motion: { ...motion, playing }, camera, guide, baseName, flip: false, backdrop });
+    spinMode: SharedStageProps['spinMode'];
+    initialRotation: SharedStageProps['initialRotation'];
+  }>({ materialId, tuning, lighting, motion: { ...motion, playing }, camera, guide, baseName, flip: false, backdrop, spinMode, initialRotation });
   propsRef.current = {
     materialId,
     tuning,
@@ -333,6 +351,8 @@ export function SharedStage({
     baseName,
     flip,
     backdrop: stageBackdrop,
+    spinMode: stageSpinMode,
+    initialRotation: stageInitialRotation,
   };
 
   // ── Scene lifecycle: rebuilt whenever sceneKey changes ───────────────
@@ -584,22 +604,54 @@ export function SharedStage({
       const twoPi = Math.PI * 2;
       motionGroup.position.set(0, 0, 0);
       motionGroup.rotation.set(0, 0, 0);
-      switch (propsRef.current.motion.type) {
-        case 'spin':
-          motionGroup.rotation.y = p * twoPi;
+
+      // Initial front-biased 3/4 pose applied on mount (before animation).
+      const ir = propsRef.current.initialRotation;
+      if (ir) {
+        motionGroup.rotation.x = ir[0];
+        motionGroup.rotation.y = ir[1];
+        motionGroup.rotation.z = ir[2];
+      }
+
+      switch (propsRef.current.spinMode) {
+        case 'pendulum': {
+          // Gentle ±24° sway around Y so front-facing objects never turn
+          // edge-on, plus a subtle breathing float.
+          const sway = Math.sin(p * twoPi) * 0.42;
+          const breath = Math.sin(p * twoPi * 1.4) * 0.05;
+          motionGroup.rotation.y = (ir ? ir[1] : 0) + sway;
+          motionGroup.rotation.x = (ir ? ir[0] : 0) + breath;
+          motionGroup.rotation.z = (ir ? ir[2] : 0);
           break;
-        case 'bob':
-          motionGroup.position.y = Math.sin(p * twoPi) * 0.18;
+        }
+        case 'gentle-hero': {
+          const drift = Math.sin(p * twoPi) * 0.12;
+          motionGroup.rotation.y = (ir ? ir[1] : 0) + drift;
+          motionGroup.rotation.x = (ir ? ir[0] : 0) + Math.sin(p * twoPi * 0.7) * 0.04;
+          motionGroup.rotation.z = (ir ? ir[2] : 0);
           break;
-        case 'pendulum':
-          motionGroup.rotation.z = Math.sin(p * twoPi) * 0.3;
+        }
+        case 'turntable':
+        default: {
+          switch (propsRef.current.motion.type) {
+            case 'spin':
+              motionGroup.rotation.y = (ir ? ir[1] : 0) + p * twoPi;
+              break;
+            case 'bob':
+              motionGroup.position.y = Math.sin(p * twoPi) * 0.18;
+              break;
+            case 'pendulum':
+              motionGroup.rotation.z = Math.sin(p * twoPi) * 0.3;
+              break;
+            case 'spinBob':
+              motionGroup.rotation.y = (ir ? ir[1] : 0) + p * twoPi;
+              motionGroup.position.y = Math.sin(p * twoPi * 2) * 0.12;
+              break;
+            default:
+              break;
+          }
           break;
-        case 'spinBob':
-          motionGroup.rotation.y = p * twoPi;
-          motionGroup.position.y = Math.sin(p * twoPi * 2) * 0.12;
-          break;
-        default:
-          break;
+        }
       }
       if (propsRef.current.flip) motionGroup.rotation.y += Math.PI;
       // Idle pointer-parallax tilt (subtle, only when not orbiting).
@@ -959,6 +1011,16 @@ export function SharedStage({
         applyLighting();
         startLoop();
       },
+      setSpinMode: (next: SharedStageProps['spinMode']) => {
+        propsRef.current = { ...propsRef.current, spinMode: next };
+        dirty = true;
+        startLoop();
+      },
+      setInitialRotation: (next: SharedStageProps['initialRotation']) => {
+        propsRef.current = { ...propsRef.current, initialRotation: next };
+        dirty = true;
+        startLoop();
+      },
       get canvas() {
         return canvas;
       },
@@ -1006,7 +1068,7 @@ export function SharedStage({
   useEffect(() => {
     if (syncRef.current) syncRef.current();
     else apiRef.current?.redraw();
-  }, [materialId, tuning, lighting, motion, camera, guide, flip, backdrop]);
+  }, [materialId, tuning, lighting, motion, camera, guide, flip, backdrop, spinMode, initialRotation]);
 
   const togglePlaying = useCallback(() => {
     setPlaying((prev) => {
@@ -1023,6 +1085,16 @@ export function SharedStage({
   const changeBackdrop = useCallback((next: StudioBackdrop) => {
     setStageBackdrop(next);
     apiRef.current?.setBackdrop(next);
+  }, []);
+
+  const changeSpinMode = useCallback((next: SharedStageProps['spinMode']) => {
+    setStageSpinMode(next);
+    apiRef.current?.setSpinMode(next);
+  }, []);
+
+  const changeInitialRotation = useCallback((next: SharedStageProps['initialRotation']) => {
+    setStageInitialRotation(next);
+    apiRef.current?.setInitialRotation(next);
   }, []);
 
   useEffect(() => {
@@ -1062,7 +1134,7 @@ export function SharedStage({
       <canvas ref={canvasRef} className="shared-stage__canvas" aria-label="3D stage" />
       {guide !== 'none' && (
         <div className="shared-stage__guide" style={css} aria-hidden="true">
-          <span className="stage-safe-pill bg-black/85 text-[#7BF1A8] border border-white/25 px-2.5 py-0.5 font-mono text-[11px]">
+          <span className="stage-safe-pill bg-[#140a24]/85 text-[#7BF1A8] border border-[#7BF1A8]/60 font-bold px-2.5 py-0.5 font-mono text-[11px]">
             {guide.toUpperCase()} SAFE FRAME
           </span>
         </div>

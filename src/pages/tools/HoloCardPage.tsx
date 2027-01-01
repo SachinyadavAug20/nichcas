@@ -409,6 +409,8 @@ export function HoloCardPage() {
                 guide={guide}
                 flip={flipped}
                 baseName={base}
+                spinMode="pendulum"
+                initialRotation={[0.12, -0.26, 0]}
                 onReady={handleReady}
               />
             </div>

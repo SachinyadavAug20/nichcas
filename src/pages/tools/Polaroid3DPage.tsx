@@ -267,6 +267,8 @@ export function Polaroid3DPage() {
                 camera={camera}
                 guide={guide as any}
                 baseName={base}
+                spinMode="pendulum"
+                initialRotation={[0.12, -0.26, 0]}
                 onReady={handleReady}
               />
             </div>

@@ -68,7 +68,7 @@ const PLANS: PlanCard[] = [
   {
     id: 'pass',
     name: '7-Day Launch Pass',
-    meta: 'ONE PAYMENT · 7 DAYS',
+    meta: 'ONE-TIME · 7 DAYS',
     tone: 'mint',
     price: () => ({ amount: `$${LAUNCH_PASS_USD}`, per: `for ${LAUNCH_PASS_DAYS} days` }),
     blurb: 'Need unlimited exports for a launch week, a client sprint, or a last-minute pitch? Unlock everything in Pro for seven days — no subscription.',

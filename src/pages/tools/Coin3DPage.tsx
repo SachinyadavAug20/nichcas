@@ -98,7 +98,7 @@ export function Coin3DPage() {
   );
   const lighting = useMemo<LightingSettings>(() => defaultLighting(), []);
   const motion = useMemo<MotionSettings>(() => ({ type: 'spin', duration: 5, playing: true }), []);
-  const camera = { lens: 46, projection: 'perspective' as const, preset: 'hero' as const, guide: guide as any };
+  const camera = { lens: 46, projection: 'perspective' as const, preset: 'front' as const, guide: guide as any };
   const base = useMemo(() => `coin-${metalId}`, [metalId]);
 
   const apiRef = useRef<any>(null);
@@ -235,6 +235,8 @@ export function Coin3DPage() {
                 camera={camera}
                 guide="1:1"
                 baseName={base}
+                spinMode="pendulum"
+                initialRotation={[0.12, -0.26, 0]}
                 onReady={handleReady}
               />
             </div>

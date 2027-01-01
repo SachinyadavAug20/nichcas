@@ -220,12 +220,14 @@ export function Vinyl3DPage() {
     const jacketMat = new THREE.MeshBasicMaterial({ map: jacketTex, side: THREE.DoubleSide });
 
     if (mode === 'vinyl') {
-      // Jacket standing vertically behind the record.
-      const jacket = new THREE.Mesh(new THREE.BoxGeometry(1.12, 1.12, 0.1), jacketMat);
-      jacket.position.z = -0.55;
+      // Jacket standing on the left, cover art facing the camera.
+      const jacket = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.55, 0.06), jacketMat);
+      jacket.position.set(-0.34, 0, -0.02);
+      jacket.castShadow = true;
+      jacket.receiveShadow = true;
       root.add(jacket);
 
-      // Vinyl disc.
+      // Vinyl disc peeking out of the right side of the jacket.
       const discTex = new THREE.CanvasTexture(vinylDiscTexture('#14121c'));
       discTex.colorSpace = THREE.SRGBColorSpace;
       const discMat = new THREE.MeshPhysicalMaterial({
@@ -238,34 +240,41 @@ export function Vinyl3DPage() {
         emissive: new THREE.Color('#1a0d2e'),
         emissiveIntensity: 0.35,
       });
-      const disc = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.06, 128), discMat);
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.025, 128), discMat);
       disc.rotation.x = Math.PI / 2;
+      disc.position.set(0.36, 0, 0.005);
+      disc.castShadow = true;
+      disc.receiveShadow = true;
       root.add(disc);
 
-      // Center label.
+      // Center label (pink/yellow printed).
       const labelMat = new THREE.MeshBasicMaterial({ color: '#ff7eb6' });
-      const label = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.07, 32), labelMat);
+      const label = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.035, 32), labelMat);
       label.rotation.x = Math.PI / 2;
-      label.position.z = 0.035;
+      label.position.set(0.36, 0, 0.005 + 0.02);
       root.add(label);
     } else {
-      // CD jewel case (transparent acrylic).
+      // CD jewel case (crystal-clear acrylic, never opaque transmission).
       const caseMat = new THREE.MeshPhysicalMaterial({
         color: '#ffffff',
         metalness: 0,
-        roughness: 0.1,
+        roughness: 0.08,
         clearcoat: 1,
-        transmission: 0.9,
-        thickness: 1.2,
-        ior: 1.46,
+        clearcoatRoughness: 0.05,
         envMapIntensity: 1.4,
         transparent: true,
-        opacity: 0.85,
+        opacity: 0.22,
+        depthWrite: false,
       });
       const jewel = new THREE.Mesh(new THREE.BoxGeometry(1.04, 1.04, 0.16), caseMat);
       root.add(jewel);
 
-      // CD disc (iridescent).
+      // Cover booklet clearly visible inside the case.
+      const booklet = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.96, 0.02), jacketMat);
+      booklet.position.z = -0.06;
+      root.add(booklet);
+
+      // CD disc (iridescent) peeking out to the right.
       const cdMat = new THREE.MeshPhysicalMaterial({
         color: '#bfe6ff',
         metalness: 1,
@@ -277,12 +286,8 @@ export function Vinyl3DPage() {
       });
       const cd = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.012, 128), cdMat);
       cd.rotation.x = Math.PI / 2;
+      cd.position.set(0.3, 0, 0.02);
       root.add(cd);
-
-      // Jacket art as a card standing behind.
-      const jacket = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.98, 0.04), jacketMat);
-      jacket.position.z = -0.88;
-      root.add(jacket);
     }
 
     const box = new THREE.Box3().setFromObject(root);

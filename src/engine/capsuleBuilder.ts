@@ -39,18 +39,16 @@ const CENTERPIECES: Array<{ id: SnowglobeArt['centerpiece']; label: string; copy
 ];
 
 const glassMat = new THREE.MeshPhysicalMaterial({
-  color: '#ffffff',
-  metalness: 0,
-  roughness: 0.02,
-  clearcoat: 1,
-  clearcoatRoughness: 0.02,
-  transmission: 0.95,
-  thickness: 1.2,
-  ior: 1.46,
-  envMapIntensity: 1.8,
-  side: THREE.DoubleSide,
+  color: '#eef6ff',
+  metalness: 0.05,
+  roughness: 0.04,
+  clearcoat: 1.0,
+  clearcoatRoughness: 0.03,
+  envMapIntensity: 2.2,
   transparent: true,
-  opacity: 1,
+  opacity: 0.22,
+  depthWrite: false,
+  side: THREE.FrontSide,
 });
 
 const baseRimMat = new THREE.MeshStandardMaterial({ color: '#111111', roughness: 0.7 });
@@ -150,14 +148,62 @@ export function buildSnowglobe({
   // ── Centerpiece ──
   const centerpieceGroup = new THREE.Group();
   let centerpiece: THREE.Group;
+  const centerpieceColor = '#00ffff'; // cyan enamel default
   if (art.centerpiece === 'initials') {
     centerpiece = extrudeSvg(textToSvg(art.initials.toUpperCase() || 'NI', { cell: 14, pad: 30, lineHeight: 14, letterSpacing: 2 }), '#ffe500');
   } else {
-    centerpiece = extrudeSvg(centerpieceSvg(art.centerpiece), '#00ffff');
+    centerpiece = extrudeSvg(centerpieceSvg(art.centerpiece), centerpieceColor);
   }
-  centerpiece.position.set(0, 0.1, 0);
+  // Scale the centerpiece so its bounding box spans ~1.05 world units (~55% of the
+  // globe diameter), centered cleanly at y = 0.08.
+  const cpBox = new THREE.Box3().setFromObject(centerpiece);
+  if (!cpBox.isEmpty()) {
+    const cpSize = cpBox.getSize(new THREE.Vector3());
+    const cpCenter = cpBox.getCenter(new THREE.Vector3());
+    const scale = 1.05 / Math.max(cpSize.x, cpSize.y, cpSize.z, 0.0001);
+    centerpiece.scale.set(scale, scale, scale);
+    centerpiece.updateMatrixWorld();
+    const cpBox2 = new THREE.Box3().setFromObject(centerpiece);
+    const cpCenter2 = cpBox2.getCenter(new THREE.Vector3());
+    centerpiece.position.set(-cpCenter2.x, 0.08 - cpCenter2.y, -cpCenter2.z);
+  } else {
+    centerpiece.position.set(0, 0.08, 0);
+  }
+  centerpiece.traverse((object) => {
+    if (object instanceof THREE.Mesh) {
+      object.material = new THREE.MeshPhysicalMaterial({
+        color: centerpieceColor,
+        metalness: 0.6,
+        roughness: 0.18,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.1,
+        emissive: new THREE.Color(centerpieceColor),
+        emissiveIntensity: 0.18,
+        envMapIntensity: 2.0,
+      });
+    }
+  });
   centerpieceGroup.add(centerpiece);
   root.add(centerpieceGroup);
+
+  // ── Fresnel rim highlight ring ──
+  // A thin inner specular shell so the glass dome reads as curved glass while
+  // keeping the interior 100% visible.
+  const rimRing = new THREE.Mesh(
+    new THREE.SphereGeometry(sphereR - 0.015, 64, 32),
+    new THREE.MeshPhysicalMaterial({
+      color: '#ffffff',
+      metalness: 0.9,
+      roughness: 0.15,
+      clearcoat: 1.0,
+      transparent: true,
+      opacity: 0.18,
+      side: THREE.BackSide,
+      depthWrite: false,
+    }),
+  );
+  rimRing.rotation.x = Math.PI;
+  root.add(rimRing);
 
   // ── Engraved base text plate ──
   const textRoot = extrudeBaseText(art.baseText);
@@ -185,7 +231,20 @@ export function buildSnowglobe({
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  const particles = new THREE.Points(geo, new THREE.PointsMaterial({ color: '#ffe500', size: 0.018, transparent: true, opacity: 0.9 }));
+  // Pastel mint / yellow / pink confetti.
+  const colors = new Float32Array(particleCount * 3);
+  const pastels = ['#7bf1a8', '#ffe500', '#ff7eb6'];
+  for (let i = 0; i < particleCount; i += 1) {
+    const c = new THREE.Color(pastels[i % pastels.length]);
+    colors[i * 3] = c.r;
+    colors[i * 3 + 1] = c.g;
+    colors[i * 3 + 2] = c.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  const particles = new THREE.Points(
+    geo,
+    new THREE.PointsMaterial({ size: 0.045, transparent: true, opacity: 0.9, vertexColors: true }),
+  );
   root.add(particles);
 
   let shakeTime = 0;

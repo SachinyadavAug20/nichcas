@@ -117,58 +117,70 @@ export function buildCan({
   const f = FINISHES.find((p) => p.id === geometry.finish) ?? FINISHES[0];
   const bodyMat = bodyMaterial(geometry.finish, f.color);
 
-  const canR = 0.62;
-  const canH = 1.7;
-  const topThick = 0.06;
+  // Authentic sleek 330ml/355ml soda can proportions: R = 0.44, H = 1.88
+  // (diameter : height ≈ 1 : 2.13).
+  const canR = 0.44;
+  const canH = 1.88;
+  const bottomY = -canH / 2; // -0.94
+  const topY = canH / 2; // +0.94
 
-  // ── Body cylinder ──
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(canR, canR, canH, 64), bodyMat);
+  // ── Body shell: lathe a real can silhouette ──
+  // Bottom rim → tapered heel → straight label wall → tapered shoulder
+  // → recessed lid well → rolled lip at the rim.
+  const lathePoints = [
+    new THREE.Vector2(0.36, bottomY), // bottom rim
+    new THREE.Vector2(0.44, bottomY + 0.12), // tapered heel (-0.82)
+    new THREE.Vector2(0.44, topY - 0.18), // straight label wall (+0.70)
+    new THREE.Vector2(0.35, topY - 0.06), // tapered shoulder (+0.88)
+    new THREE.Vector2(0.33, topY - 0.03), // recessed lid well (+0.91)
+    new THREE.Vector2(0.37, topY), // rolled lip (+0.94)
+  ];
+  const bodyGeo = new THREE.LatheGeometry(lathePoints, 64, 0, Math.PI * 2);
+  const body = new THREE.Mesh(bodyGeo, bodyMat);
   body.castShadow = true;
   body.receiveShadow = true;
   root.add(body);
 
-  // Label wrapped around body.
+  // ── Label: printed sleeve on the straight wall, open-ended so it never
+  // stretches across the top/bottom caps ──
   const tex = new THREE.CanvasTexture(labelTexture(art));
   tex.colorSpace = THREE.SRGBColorSpace;
   const labelMat = new THREE.MeshStandardMaterial({ map: tex, color: '#ffffff', roughness: 0.3, metalness: 0.1 });
-  const label = new THREE.Mesh(new THREE.CylinderGeometry(canR + 0.002, canR + 0.002, canH - 0.1, 64), labelMat);
-  label.position.y = 0;
+  const label = new THREE.Mesh(
+    new THREE.CylinderGeometry(canR + 0.003, canR + 0.003, 1.48, 64, 1, true),
+    labelMat,
+  );
+  label.position.y = -0.06; // centered on the straight wall
+  label.rotation.x = Math.PI / 2;
   root.add(label);
 
-  // ── Top lid ──
-  const lid = new THREE.Mesh(new THREE.CylinderGeometry(canR + 0.03, canR + 0.03, topThick, 64), lidMat);
-  lid.position.y = canH / 2 + topThick / 2;
+  // ── Bottom base disk ──
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(canR + 0.03, canR + 0.03, 0.06, 64), lidMat);
+  base.position.y = bottomY - 0.03;
+  base.castShadow = true;
+  base.receiveShadow = true;
+  root.add(base);
+
+  // ── Top lid: recessed lid well disk ──
+  const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.04, 64), lidMat);
+  lid.position.y = topY + 0.02;
   lid.castShadow = true;
   lid.receiveShadow = true;
   root.add(lid);
 
-  // Top rim ring.
-  const rim = new THREE.Mesh(
-    new THREE.CylinderGeometry(canR + 0.045, canR + 0.045, topThick + 0.02, 64),
-    new THREE.MeshStandardMaterial({ color: '#b8c0ff', roughness: 0.3, metalness: 0.4 }),
-  );
-  rim.position.y = canH / 2 + topThick / 2;
-  root.add(rim);
-
-  // ── Pull-tab ──
-  const tab = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.018, 16, 32), tabMat);
-  tab.rotation.x = Math.PI / 2;
-  tab.position.set(0.22, canH / 2 + topThick + 0.001, 0);
+  // ── Pull-tab sitting in the recessed lid well ──
+  const tab = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.02, 32), tabMat);
+  tab.position.set(0, topY + 0.031, 0);
   root.add(tab);
-  const tabLever = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.014, 0.02), tabMat);
-  tabLever.position.set(0.33, canH / 2 + topThick + 0.001, 0);
+  const tabLever = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.012, 0.03), tabMat);
+  tabLever.position.set(0.13, topY + 0.031, 0);
   root.add(tabLever);
-
-  // ── Bottom base ──
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(canR + 0.03, canR + 0.03, topThick, 64), lidMat);
-  base.position.y = -canH / 2 - topThick / 2;
-  root.add(base);
 
   // ── Condensation droplets on the body ──
   const dropletCount = 24;
   for (let i = 0; i < dropletCount; i += 1) {
     const ang = Math.random() * Math.PI * 2;
-    const height = -canH / 2 + 0.2 + Math.random() * (canH - 0.6);
+    const height = bottomY + 0.2 + Math.random() * (canH - 0.6);
     const r = canR + 0.012;
     const drop = new THREE.Mesh(new THREE.SphereGeometry(0.028 + Math.random() * 0.018, 12, 12), dropletMat);
     drop.position.set(Math.cos(ang) * r, height, Math.sin(ang) * r);

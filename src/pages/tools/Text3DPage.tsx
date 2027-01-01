@@ -101,35 +101,42 @@ function buildTextMesh(svg: string, geometry: { depth: number; bevel: number; pu
   const data = loader.parse(svg);
 
   const { depth, bevel, puff, curveSegments } = geometry;
+  // Glyphs are authored in em units (1 em = 1 unit tall). Bevel is a fraction of
+  // the glyph stroke, so clamp it so adjacent strokes never fuse into a brick.
   const effectiveBevel = Math.max(0, bevel);
+  const bevelThickness = Math.min(effectiveBevel, 0.08);
+  const bevelSize = Math.min(effectiveBevel, 0.06);
+  // Depth/puff controls are expressed as "percent of an em" (e.g. 50 = 0.5em deep).
+  const depthEm = Math.max(0.01, depth / 100);
+  const puffEm = Math.max(0, puff / 100);
 
   data.paths.forEach((path) => {
     try {
       const shapes = path.toShapes();
       shapes.forEach((shape) => {
         const geo = new THREE.ExtrudeGeometry(shape, {
-          depth,
+          depth: depthEm,
           steps: 1,
           curveSegments: Math.max(3, Math.min(48, curveSegments)),
-          bevelEnabled: effectiveBevel > 0.2,
-          bevelThickness: effectiveBevel,
-          bevelSize: effectiveBevel,
+          bevelEnabled: bevelSize > 0.001,
+          bevelThickness,
+          bevelSize,
           bevelOffset: 0,
-          bevelSegments: effectiveBevel > 8 ? 4 : 3,
+          bevelSegments: bevelSize > 0.04 ? 4 : 3,
         });
         if (!geo.attributes.position || geo.attributes.position.count === 0) return;
 
         // Inflate along normals for a puffed balloon look.
-        if (puff > 0.01) {
+        if (puffEm > 0.001) {
           geo.computeVertexNormals();
           const position = geo.attributes.position as THREE.BufferAttribute;
           const normal = geo.attributes.normal as THREE.BufferAttribute;
           for (let i = 0; i < position.count; i += 1) {
             position.setXYZ(
               i,
-              position.getX(i) + normal.getX(i) * puff,
-              position.getY(i) + normal.getY(i) * puff,
-              position.getZ(i) + normal.getZ(i) * puff,
+              position.getX(i) + normal.getX(i) * puffEm,
+              position.getY(i) + normal.getY(i) * puffEm,
+              position.getZ(i) + normal.getZ(i) * puffEm,
             );
           }
           position.needsUpdate = true;
@@ -206,7 +213,10 @@ export function Text3DPage() {
     }
   }, [geometryKey]);
 
-  const svg = useMemo(() => textToSvg(text, { cell: 10, pad: 24, lineHeight: 10, letterSpacing: spacing }), [text, spacing]);
+  const svg = useMemo(
+    () => textToSvg(text, { pad: 0.24, lineHeight: 0.08, letterSpacing: spacing * 0.08 }),
+    [text, spacing],
+  );
 
   const tuning = useMemo<MaterialTuning>(
     () => ({ roughness: 0.14, metalness: 1, clearcoat: 0.6, iridescence: 0.2 }),

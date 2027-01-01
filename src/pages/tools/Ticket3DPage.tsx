@@ -74,10 +74,9 @@ export function Ticket3DPage() {
     const reader = new FileReader();
     reader.onload = () => {
       setDroppedImage(reader.result as string);
-      setSceneKey((k) => k + 1);
     };
     reader.readAsDataURL(file);
-  }, [setSceneKey]);
+  }, []);
 
   // Receipt items (editable name + price).
   const defaultItems = remix?.params?.items ? (() => {
@@ -136,15 +135,6 @@ export function Ticket3DPage() {
   }, []);
 
   /* ── Exports ────────────────────────────────────────────────────── */
-  const handleImportImage = useCallback((file: File) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      setDroppedImage(reader.result as string);
-      setSceneKey((k) => k + 1);
-    };
-    reader.readAsDataURL(file);
-  }, []);
-
   const handleExport = useCallback(
     async (format: 'PNG' | 'MP4' | 'GLB') => {
       const api = apiRef.current;

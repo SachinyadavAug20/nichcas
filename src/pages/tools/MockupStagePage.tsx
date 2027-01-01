@@ -329,17 +329,17 @@ export function MockupStagePage() {
     }, 'image/png');
   };
 
-  const copyPng = () => {
+  const copyPng = async (): Promise<boolean> => {
     const canvas = responsiveCanvasRef.current;
-    if (!canvas) return;
-    canvas.toBlob(async (b) => {
-      if (!b) return;
-      try {
-        await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]);
-      } catch {
-        // best effort
-      }
-    }, 'image/png');
+    if (!canvas) return false;
+    try {
+      const b = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+      if (!b) return false;
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]);
+      return true;
+    } catch {
+      return false;
+    }
   };
 
   return (
@@ -368,6 +368,8 @@ export function MockupStagePage() {
               <StageShareBar
                 api={null}
                 baseName={baseName}
+                guide="1:1"
+                peahenBadge={false}
                 onCopyImage={copyPng}
                 onExportPng={exportPng}
                 onSurpriseMe={() => toast('Look remixed — enjoy!', 'success')}

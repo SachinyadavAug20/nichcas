@@ -370,6 +370,8 @@ export function ShaderLabPage() {
               <StageShareBar
                 api={null}
                 baseName={baseName}
+                guide="1:1"
+                peahenBadge={false}
                 onCopyImage={copyPng}
                 onExportPng={exportPng}
                 onSurpriseMe={() => toast('Look remixed — enjoy!', 'success')}

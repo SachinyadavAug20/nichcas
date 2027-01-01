@@ -193,17 +193,17 @@ export function PaletteLabPage() {
     }, 'image/png');
   }, [renderPaletteCard, themeId]);
 
-  const copyPng = useCallback(() => {
+  const copyPng = useCallback(async (): Promise<boolean> => {
     const canvas = renderPaletteCard();
-    if (!canvas) return;
-    canvas.toBlob(async (b) => {
-      if (!b) return;
-      try {
-        await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]);
-      } catch {
-        // best effort
-      }
-    }, 'image/png');
+    if (!canvas) return false;
+    try {
+      const b = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+      if (!b) return false;
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]);
+      return true;
+    } catch {
+      return false;
+    }
   }, [renderPaletteCard]);
 
   const downloadPaletteCard = useCallback(() => {
@@ -343,6 +343,8 @@ export function PaletteLabPage() {
               <StageShareBar
                 api={null}
                 baseName={baseName}
+                guide="1:1"
+                peahenBadge={false}
                 onCopyImage={copyPng}
                 onExportPng={exportPng}
                 onSurpriseMe={() => toast('Look remixed — enjoy!', 'success')}

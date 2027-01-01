@@ -482,6 +482,8 @@ export function Doodle3DPage() {
                   onPointerLeave={endDraw}
                   onPointerCancel={endDraw}
                   style={{
+                    width: '100%',
+                    height: '100%',
                     touchAction: 'none',
                     cursor: 'crosshair',
                   }}

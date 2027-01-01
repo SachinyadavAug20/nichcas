@@ -926,6 +926,5 @@ export default function StudioPage() {
       )}
         <GlobalDropOverlay onDrop={handleImportFile} />
       </div>
-    </div>
   );
 }

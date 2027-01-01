@@ -1920,8 +1920,10 @@
 /* ── Phase 2: Doodle 3D sketchpad ─────────────────────────────────────── */
 .sketchpad-wrap {
   position: relative;
-  width: 560px;
-  height: 560px;
+  width: min(560px, 100%);
+  height: min(560px, 100%);
+  max-width: 100%;
+  max-height: 100%;
   background:
     radial-gradient(circle, #b8c0ff 1px, transparent 1px) 0 0 / 24px 24px,
     linear-gradient(#b8c0ff 1px, transparent 1px) 0 0 / 24px 24px,
@@ -1930,6 +1932,9 @@
   box-shadow: 5px 5px 0 var(--ink-black);
   border-radius: 4px;
   overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .sketchpad {

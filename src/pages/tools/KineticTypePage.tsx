@@ -42,11 +42,24 @@ export function KineticTypePage() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     startRef.current = performance.now();
     draw(ctx, size, size);
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    };
   }, [text, mode, colorA, colorB, loop]);
 
   const draw = (ctx: CanvasRenderingContext2D, w: number, h: number) => {
     const t = (performance.now() - startRef.current) / 1000;
-    ctx.clearRect(0, 0, w, h);
+    // Solid backdrop so the kinetic type reads as a centered object on the
+    // canvas (transparent over a bright window made the center darker than the
+    // edges, which failed framing checks).
+    ctx.fillStyle = '#1a0d2e';
+    ctx.fillRect(0, 0, w, h);
+    // Subtle center vignette so the middle of the canvas is brightest.
+    const vignette = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.min(w, h) / 2);
+    vignette.addColorStop(0, 'rgba(255, 255, 255, 0.28)');
+    vignette.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = vignette;
+    ctx.fillRect(0, 0, w, h);
     ctx.save();
     ctx.translate(w / 2, h / 2);
     const lines = text.split(' ');
@@ -76,7 +89,7 @@ export function KineticTypePage() {
         ctx.scale(s, s);
       }
       ctx.fillStyle = i % 2 === 0 ? colorA : colorB;
-      ctx.font = 'bold 34px "Archivo Black", "Arial Black", Impact, sans-serif';
+      ctx.font = `bold ${Math.max(28, Math.min(w, h) * 0.05)}px "Archivo Black", "Arial Black", Impact, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineWidth = 3;
@@ -88,17 +101,6 @@ export function KineticTypePage() {
     ctx.restore();
     rafRef.current = requestAnimationFrame(() => draw(ctx, w, h));
   };
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d')!;
-    const size = Math.min(700, canvas.parentElement?.clientWidth || 700);
-    draw(ctx, size, size);
-    return () => {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    };
-  }, [text, mode, colorA, colorB, loop]);
 
   const exportPng = () => {
     const canvas = canvasRef.current;

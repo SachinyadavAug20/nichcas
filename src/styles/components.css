@@ -134,10 +134,10 @@
 }
 
 .brand-logo__word {
-  font-family: var(--font-pixel);
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.03em;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
 }
 
 /* ─────────────────────────────────────────────────────────────
@@ -1011,9 +1011,10 @@ button.win-ctrl:active {
 }
 
 .menubar__brand .brand-logo__word {
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
 }
 
 .menubar__nav {

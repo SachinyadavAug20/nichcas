@@ -6,13 +6,13 @@ import { cn } from '../../lib/utils';
 
 interface BrandLogoProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'ref'> {
   className?: string;
-  compact?: boolean;
+  size?: number;
   framed?: boolean;
   onClick?: () => void;
 }
 
 export const BrandLogo = forwardRef<HTMLAnchorElement, BrandLogoProps>(
-  function BrandLogo({ className, compact = false, framed = false, onClick, ...rest }, ref) {
+  function BrandLogo({ className, size = 18, framed = false, onClick, ...rest }, ref) {
     return (
       <Link
         ref={ref}
@@ -24,8 +24,8 @@ export const BrandLogo = forwardRef<HTMLAnchorElement, BrandLogoProps>(
         }}
         {...rest}
       >
-        <PixelPeahen size={compact ? 22 : 18} framed={framed} />
-        {!compact && <span className="brand-logo__word">NIHCAS</span>}
+        <PixelPeahen size={size} framed={framed} />
+        <span className="brand-logo__word">NIHCAS</span>
       </Link>
     );
   },

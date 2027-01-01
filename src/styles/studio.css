@@ -803,6 +803,7 @@
   border: 2px solid var(--ink-black);
   border-radius: 5px;
   cursor: pointer;
+  overflow: hidden;
   transition: transform var(--dur-fast) var(--ease-snap), box-shadow var(--dur-fast) var(--ease-snap), background var(--dur-fast) ease;
 }
 
@@ -830,17 +831,21 @@
 
 .mat-tile__name {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 9px;
   font-weight: 700;
   line-height: 1.15;
   text-align: center;
   text-transform: uppercase;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
 }
 
 .mat-tile__check {
   position: absolute;
-  top: -6px;
-  right: -6px;
+  top: 2px;
+  right: 2px;
   display: grid;
   place-items: center;
   width: 18px;
@@ -876,6 +881,10 @@
   border: 1.5px solid var(--ink-black);
   border-radius: 999px;
   cursor: pointer;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   transition: background var(--dur-fast) ease, transform var(--dur-fast) var(--ease-snap);
 }
 

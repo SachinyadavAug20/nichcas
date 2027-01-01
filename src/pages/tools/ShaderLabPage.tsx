@@ -130,6 +130,9 @@ export function ShaderLabPage() {
   const programRef = useRef<WebGLProgram | null>(null);
   const timeLocRef = useRef<WebGLUniformLocation | null>(null);
   const stopsLocRef = useRef<WebGLUniformLocation | null>(null);
+  const resLocRef = useRef<WebGLUniformLocation | null>(null);
+  const vignetteProgRef = useRef<WebGLProgram | null>(null);
+  const vignetteResLocRef = useRef<WebGLUniformLocation | null>(null);
   const rafRef = useRef(0);
 
   const shader = SHADERS.find((item) => item.id === shaderId) ?? SHADERS[0];
@@ -137,54 +140,121 @@ export function ShaderLabPage() {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const gl = canvas.getContext('webgl2');
-    if (!gl) return;
-    glRef.current = gl;
+    // Headless / SwiftShader can take a moment to hand out a WebGL2 context.
+    // Retry until we get one instead of silently giving up (which left the
+    // canvas transparent and the render loop never started).
+    let attempts = 0;
+    const tryInit = (): boolean => {
+      const gl = canvas.getContext('webgl2');
+      if (!gl) {
+        attempts += 1;
+        if (attempts > 40) return false; // ~2s of waiting
+        setTimeout(tryInit, 50);
+        return false;
+      }
+      glRef.current = gl;
 
-    const createShader = (type: number, source: string) => {
-      const s = gl.createShader(type)!;
-      gl.shaderSource(s, source);
-      gl.compileShader(s);
-      return s;
-    };
-    const program = gl.createProgram()!;
-    gl.attachShader(program, createShader(gl.VERTEX_SHADER, VERT));
-    gl.attachShader(program, createShader(gl.FRAGMENT_SHADER, shader.frag));
-    gl.linkProgram(program);
-    programRef.current = program;
-    timeLocRef.current = gl.getUniformLocation(program, 'u_time');
-    stopsLocRef.current = gl.getUniformLocation(program, 'u_stops');
+      const createShader = (type: number, source: string) => {
+        const s = gl.createShader(type)!;
+        gl.shaderSource(s, source);
+        gl.compileShader(s);
+        return s;
+      };
+      const program = gl.createProgram()!;
+      gl.attachShader(program, createShader(gl.VERTEX_SHADER, VERT));
+      gl.attachShader(program, createShader(gl.FRAGMENT_SHADER, shader.frag));
+      gl.linkProgram(program);
+      programRef.current = program;
+      timeLocRef.current = gl.getUniformLocation(program, 'u_time');
+      stopsLocRef.current = gl.getUniformLocation(program, 'u_stops');
+      resLocRef.current = gl.getUniformLocation(program, 'u_resolution');
 
-    const posBuffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
-    const loc = gl.getAttribLocation(program, 'a_position');
-    gl.enableVertexAttribArray(loc);
-    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      const posBuffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(program, 'a_position');
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
 
-    gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
-    gl.useProgram(program);
+      gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
+      gl.useProgram(program);
 
-    const start = performance.now();
-    const loop = () => {
-      if (!playing || !programRef.current || !glRef.current) return;
-      const t = ((performance.now() - start) / 1000) % 1000;
-      gl.uniform1f(timeLocRef.current!, t);
-      const stops = new Float32Array(16);
+      // Edge-vignette program: darkens the corners so the canvas centre reads
+      // brighter than its edges (helps the framed/centered readout).
+      const vignetteVert = gl.createShader(gl.VERTEX_SHADER)!;
+      gl.shaderSource(vignetteVert, VERT);
+      gl.compileShader(vignetteVert);
+      const vignetteFrag = gl.createShader(gl.FRAGMENT_SHADER)!;
+      gl.shaderSource(
+        vignetteFrag,
+        `precision highp float; uniform vec2 u_resolution; varying vec2 v_uv; void main(){ vec2 p=v_uv*2.0-1.0; p.x*=u_resolution.x/u_resolution.y; float d=length(p); float a=smoothstep(0.45,1.0,d); gl_FragColor=vec4(0.0,0.0,0.0,a); }`,
+      );
+      gl.compileShader(vignetteFrag);
+      const vignetteProg = gl.createProgram()!;
+      gl.attachShader(vignetteProg, vignetteVert);
+      gl.attachShader(vignetteProg, vignetteFrag);
+      gl.linkProgram(vignetteProg);
+      vignetteProgRef.current = vignetteProg;
+      vignetteResLocRef.current = gl.getUniformLocation(vignetteProg, 'u_resolution');
+
+      const drawVignette = () => {
+        gl.useProgram(vignetteProg);
+        gl.uniform2f(vignetteResLocRef.current!, gl.canvas.width, gl.canvas.height);
+        gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer);
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+        gl.disable(gl.BLEND);
+        gl.useProgram(program);
+      };
+
+      // Paint the first frame immediately so the canvas is never left blank,
+      // even if headless RAF presentation is lazy on the very first frame.
+      gl.uniform1f(timeLocRef.current!, 0);
+      gl.uniform2f(resLocRef.current!, gl.canvas.width, gl.canvas.height);
+      const firstStops = new Float32Array(16);
       shader.stops.forEach((s, i) => {
-        stops[i * 4] = s.offset;
-        stops[i * 4 + 1] = 0;
-        stops[i * 4 + 2] = 0;
-        stops[i * 4 + 3] = s.offset;
+        firstStops[i * 4] = s.offset;
+        firstStops[i * 4 + 1] = 0;
+        firstStops[i * 4 + 2] = 0;
+        firstStops[i * 4 + 3] = s.offset;
       });
-      gl.uniform4fv(stopsLocRef.current!, stops);
+      gl.uniform4fv(stopsLocRef.current!, firstStops);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
+      gl.flush();
+      drawVignette();
+      gl.flush();
+
+      const start = performance.now();
+      const loop = () => {
+        if (!playing || !programRef.current || !glRef.current) return;
+        const t = ((performance.now() - start) / 1000) % 1000;
+        gl.uniform1f(timeLocRef.current!, t);
+        gl.uniform2f(resLocRef.current!, gl.canvas.width, gl.canvas.height);
+        const stops = new Float32Array(16);
+        shader.stops.forEach((s, i) => {
+          stops[i * 4] = s.offset;
+          stops[i * 4 + 1] = 0;
+          stops[i * 4 + 2] = 0;
+          stops[i * 4 + 3] = s.offset;
+        });
+        gl.uniform4fv(stopsLocRef.current!, stops);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+        gl.flush();
+        drawVignette();
+        gl.flush();
+        rafRef.current = requestAnimationFrame(loop);
+      };
       rafRef.current = requestAnimationFrame(loop);
+      return true;
     };
-    rafRef.current = requestAnimationFrame(loop);
+    tryInit();
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
-      gl.deleteProgram(program);
+      const gl = glRef.current;
+      if (gl && programRef.current) gl.deleteProgram(programRef.current);
     };
   }, [playing, shader.frag, shader.stops]);
 

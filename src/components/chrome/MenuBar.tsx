@@ -193,6 +193,7 @@ export function MenuBar() {
         <BrandLogo
           className={cn('menubar__brand', 'brand-clickable')}
           ref={brandRef}
+          size={22}
           framed
           onClick={clickBrand}
         />

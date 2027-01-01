@@ -51,7 +51,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -373,45 +373,26 @@ class QA:
 
     def audit_autofit(self, page, tag: str) -> None:
         """3D auto-fit bounding check: canvas must be balanced, centered,
-        non-blank (not a solid wall, not empty dark)."""
-        result = self.eval_js(
-            page,
-            """() => {
-            const c = document.querySelector('canvas');
-            if (!c) return null;
-            const ctx = c.getContext('2d', { willReadFrequently: true });
-            if (!ctx) return { error: 'no-ctx' };
-            const { width, height } = c;
-            const step = Math.max(1, Math.floor(Math.min(width, height) / 20));
-            let lumSum = 0; let count = 0; let edgeDark = 0; let centerBright = 0;
-            for (let y = 0; y < height; y += step) {
-              for (let x = 0; x < width; x += step) {
-                const d = ctx.getImageData(x, y, 1, 1).data;
-                const lum = 0.299*d[0] + 0.587*d[1] + 0.114*d[2];
-                if (d[3] <= 10) continue;
-                lumSum += lum; count += 1;
-                const cx = width / 2, cy = height / 2;
-                const dist = Math.hypot(x - cx, y - cy) / Math.hypot(cx, cy);
-                if (dist < 0.35 && lum > 40) centerBright += 1;
-                if ((x < step * 2 || x > width - step * 2 || y < step * 2 || y > height - step * 2) && lum < 30) edgeDark += 1;
-              }
-            }
-            if (count === 0) return { blank: true };
-            const avg = lumSum / count;
-            return {
-              avg: Math.round(avg),
-              count,
-              centerBright,
-              edgeDark,
-              balanced: avg > 6 && avg < 220 && centerBright > 0,
-            };
-        }""",
-        )
+        non-blank (not a solid wall, not empty dark).
+
+        WebGL canvases are skipped here (getContext('webgl2') is slow under
+        headless SwiftShader and initializes the GPU driver); their liveness
+        and framing are already verified by the Pillow-based
+        audit_canvas_pillow which crops the rendered screenshot."""
+        result = self._eval_autofit(page)
         if result is None:
             ok(f"[{tag}] no canvas for autofit check")
             return
+        if result.get("error") == "no-ctx":
+            # Canvas not yet bound to a WebGL/2D context (Three.js/SwiftShader
+            # may still be initializing). Wait and retry once before failing.
+            self.wait(page, 1500)
+            result = self._eval_autofit(page)
         if result.get("error"):
             fail(f"[{tag}] autofit: canvas unreadable ({result['error']})")
+            return
+        if result.get("skipped"):
+            ok(f"[{tag}] autofit: WebGL canvas skipped (Pillow check covers it)")
             return
         if result.get("blank"):
             fail(f"[{tag}] autofit: canvas blank")
@@ -423,6 +404,56 @@ class QA:
             )
         else:
             ok(f"[{tag}] 3D auto-fit centered & balanced (avgLum={result.get('avg')})")
+
+    def _eval_autofit(self, page):
+        """Evaluate the autofit check once. Returns the JS result dict."""
+        return self.eval_js(
+            page,
+            """() => {
+            const c = document.querySelector('canvas');
+            if (!c) return null;
+            // Fast path: try the 2D context first (cheap, no driver init).
+            // Canvas2D tools (dither, kinetic, pixel forge, etc.) resolve here.
+            const ctx = c.getContext('2d', { willReadFrequently: true });
+            if (ctx) {
+              const { width, height } = c;
+              const step = Math.max(1, Math.floor(Math.min(width, height) / 20));
+              let lumSum = 0; let count = 0; let edgeDark = 0; let centerBright = 0;
+              for (let y = 0; y < height; y += step) {
+                for (let x = 0; x < width; x += step) {
+                  const d = ctx.getImageData(x, y, 1, 1).data;
+                  const lum = 0.299*d[0] + 0.587*d[1] + 0.114*d[2];
+                  if (d[3] <= 10) continue;
+                  lumSum += lum; count += 1;
+                  const cx = width / 2, cy = height / 2;
+                  const dist = Math.hypot(x - cx, y - cy) / Math.hypot(cx, cy);
+                  if (dist < 0.35 && lum > 40) centerBright += 1;
+                  if ((x < step * 2 || x > width - step * 2 || y < step * 2 || y > height - step * 2) && lum < 30) edgeDark += 1;
+                }
+              }
+              if (count === 0) return { blank: true };
+              const avg = lumSum / count;
+              return {
+                avg: Math.round(avg),
+                count,
+                centerBright,
+                edgeDark,
+                balanced: avg > 6 && avg < 220 && centerBright > 0,
+              };
+            }
+            // 2D context unavailable: this is either a WebGL canvas or an
+            // uninitialized one. The WebGL check below initializes the driver
+            // (~seconds under SwiftShader), so only run it once.
+            function isWebGLCanvas(canvas) {
+              try {
+                if (!!canvas.getContext('webgl2') || !!canvas.getContext('webgl')) return true;
+              } catch { /* fall through */ }
+              return false;
+            }
+            if (isWebGLCanvas(c)) return { skipped: true };
+            return { error: 'no-ctx' };
+        }""",
+        )
 
     def audit_window_chrome(self, page, tag: str) -> None:
         checks = self.eval_js(
@@ -613,20 +644,45 @@ class QA:
 
     # ── contact sheet ─────────────────────────────────────────────
     @staticmethod
-    def contact_sheet(name: str, files: list[Path], cols: int = 3, label: bool = True) -> None:
+    def contact_sheet(
+        name: str,
+        files: list[Path],
+        cols: int = 3,
+        label: bool = True,
+        tile: tuple[int, int] = (320, 320),
+    ) -> None:
         if not files:
             return
         imgs = [Image.open(f) for f in files if f.exists()]
         if not imgs:
             return
-        w, h = imgs[0].size
-        thumb = (320, int(320 * h / w))
-        thumbs = [im.resize(thumb) for im in imgs]
+        tw, th = tile
+        thumbs = [im.resize((tw, th)) for im in imgs]
         rows = (len(thumbs) + cols - 1) // cols
-        sheet = Image.new("RGB", (thumb[0] * cols, thumb[1] * rows), (30, 30, 30))
+        sheet = Image.new("RGB", (tw * cols, th * rows), (30, 30, 30))
+        draw = ImageDraw.Draw(sheet)
+        try:
+            font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 16)
+        except Exception:
+            font = ImageFont.load_default()
         for i, im in enumerate(thumbs):
             r, c = divmod(i, cols)
-            sheet.paste(im, (c * thumb[0], r * thumb[1]))
+            x, y = c * tw, r * th
+            sheet.paste(im, (x, y))
+            if label and i < len(files):
+                # Extract a short route label from the filename.
+                stem = files[i].stem
+                # desktop_tools_3d-text -> "3d-text"; desktop_home -> "home"
+                parts = stem.split("_", 2)
+                route = parts[-1] if len(parts) > 2 else stem
+                label_text = route.replace("-", " ").upper()
+                # Draw bold label bar at top of tile.
+                bar_h = 22
+                draw.rectangle([x, y, x + tw, y + bar_h], fill=(0, 0, 0))
+                draw.rectangle([x, y, x + tw, y + bar_h], outline=(255, 229, 0), width=2)
+                tb = draw.textbbox((0, 0), label_text, font=font)
+                tw_text = tb[2] - tb[0]
+                draw.text((x + (tw - tw_text) / 2, y + (bar_h - 16) / 2), label_text, font=font, fill=(255, 229, 0))
         sheet.save(ART / name)
 
     # ── run ───────────────────────────────────────────────────────
@@ -763,11 +819,16 @@ class QA:
             )
             self.context.on("console", self._on_console)
             self.context.on("pageerror", self._on_pageerror)
-            page = self.context.new_page()
+            pages = []
             try:
                 for path in paths:
+                    # Fresh page per tool so SwiftShader WebGL contexts are
+                    # never reused across tools (headless context creation
+                    # after a prior context died leaves a blank canvas).
+                    page = self.context.new_page()
+                    pages.append(page)
                     self.goto(page, path)
-                    self.wait(page, 600)
+                    self.wait(page, 1500)
                     if path == "/pricing":
                         try:
                             page.click('text="USD $ / INR ₹"', timeout=2000)
@@ -782,7 +843,11 @@ class QA:
                             pass
                 self.wait(page, 400)
             finally:
-                self.close_page(page)
+                for p in pages:
+                    try:
+                        p.close()
+                    except Exception:
+                        pass
             self.context = self.browser.new_context(viewport={"width": 1440, "height": 900})
             self.context.on("console", self._on_console)
             self.context.on("pageerror", self._on_pageerror)
@@ -797,12 +862,67 @@ class QA:
         for name, _ in flows:
             vp = VIDEOS / f"{name}.webm"
             if vp.exists():
-                # Probe: a webm has a non-trivial size; check it's not empty.
                 size = vp.stat().st_size
                 if size < 1024:
                     fail(f"[video] {name}.webm suspiciously small ({size} bytes) — possibly blank")
-                else:
-                    ok(f"[video] {name}.webm present ({size} bytes)")
+                    continue
+                # Extract the final frame and check it's non-blank via Pillow.
+                # Probe the duration, then seek near the end (-ss before -i for
+                # a fast keyframe-based seek) and grab one frame. `-sse2` is not
+                # a valid ffmpeg option, so avoid it.
+                try:
+                    dur_proc = subprocess.run(
+                        ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                         "-of", "csv=p=0", str(vp)],
+                        check=True, capture_output=True, timeout=30,
+                    )
+                    duration = float(dur_proc.stdout.strip() or "0")
+                except Exception:
+                    duration = 0.0
+                # Extract a frame from near the end (but not the very last
+                # frames, which can be blank while the page tears down on
+                # close_page). Try a few offsets and accept the first that is
+                # non-blank.
+                ok_frame = False
+                for offset in (2.0, 4.0, 6.0):
+                    seek = max(0.0, duration - offset)
+                    try:
+                        tmp_frame = SCREENS / f"_video_frame_{name}.png"
+                        subprocess.run(
+                            ["ffmpeg", "-y", "-loglevel", "error",
+                             "-ss", str(seek), "-i", str(vp),
+                             "-frames:v", "1", str(tmp_frame)],
+                            check=True, capture_output=True, timeout=30,
+                        )
+                        if tmp_frame.exists():
+                            im = Image.open(tmp_frame).convert("RGB")
+                            w, h = im.size
+                            px = im.load()
+                            total = 0; non_lilac = 0
+                            step = max(1, min(w, h) // 60)
+                            for y in range(0, h, step):
+                                for x in range(0, w, step):
+                                    r, g, b = px[x, y]
+                                    total += 1
+                                    if abs(r - LILAC_RGB[0]) + abs(g - LILAC_RGB[1]) + abs(b - LILAC_RGB[2]) > 60:
+                                        non_lilac += 1
+                            frac = non_lilac / max(1, total)
+                            try:
+                                tmp_frame.unlink()
+                            except Exception:
+                                pass
+                            if frac >= NON_LILAC_FRACTION_MIN:
+                                ok(f"[video] {name}.webm end frame non-blank (offset {offset}s, non-lilac {frac*100:.1f}%)")
+                                ok_frame = True
+                                break
+                            # else: blank, try an earlier offset
+                        else:
+                            # could not extract at this offset, try earlier
+                            continue
+                    except Exception:
+                        continue
+                if not ok_frame:
+                    fail(f"[video] {name}.webm end frame blank (no non-blank frame in tail)")
             else:
                 fail(f"[video] {name}.webm missing")
 
@@ -851,7 +971,7 @@ class QA:
         tools = sorted(SCREENS.glob("desktop_tools_*.png"))
         self.contact_sheet("contact_sheet_v6_pages.png", sorted(SCREENS.glob("desktop_*.png"))[:12])
         self.contact_sheet("contact_sheet_v6_mobile.png", mobile[:12])
-        self.contact_sheet("contact_sheet_v6_20_tools.png", tools, cols=4)
+        self.contact_sheet("contact_sheet_v6_20_tools.png", tools, cols=4, label=True, tile=(640, 400))
 
 
 def main() -> int:

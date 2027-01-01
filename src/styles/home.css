@@ -243,8 +243,8 @@
 
 .home-hero__badge {
   position: absolute;
-  top: 186px;
-  left: -30px;
+  bottom: 14px;
+  right: 14px;
   z-index: 4;
   width: 88px;
   height: 88px;

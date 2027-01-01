@@ -43,6 +43,9 @@ body {
 
   .menubar__brand .brand-logo__word {
     font-size: 12px;
+    font-family: var(--font-display);
+    font-weight: 900;
+    letter-spacing: -0.02em;
   }
 
   .menubar__mobile-toggle {

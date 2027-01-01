@@ -325,8 +325,8 @@ export function DitherLabPage() {
   usePageTitle('Dither Lab');
   const [mode, setMode] = useState<string>('atkinson');
   const [pixelSize, setPixelSize] = useState(4);
-  const [contrast, setContrast] = useState(1.2);
-  const [threshold, setThreshold] = useState(0.5);
+  const [contrast, setContrast] = useState(0.5);
+  const [threshold, setThreshold] = useState(0.7);
   const [sampleId, setSampleId] = useState<string>('peahen');
   const [colors, setColors] = useState<string[]>(['#000000', '#ffffff']);
   const canvasRef = useRef<HTMLCanvasElement>(null);
